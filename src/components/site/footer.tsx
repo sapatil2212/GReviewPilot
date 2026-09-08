@@ -2,14 +2,18 @@ import Link from "next/link";
 import Image from "next/image";
 import { Mail, Phone, MapPin } from "lucide-react";
 
+// Mirrors the feature cards on the homepage. Two entries were dropped rather
+// than reworded: "Local SEO Insights" implied rank tracking, of which there is
+// no implementing code, and "AI Business Coach" named replies as AI-generated
+// when the live producer is a deterministic composer.
 const features = [
-  "AI Review Replies",
-  "QR Review Campaigns",
-  "Reputation Analytics",
-  "Local SEO Insights",
-  "Competitor Tracking",
-  "AI Business Coach",
-  "Website & Widgets",
+  "Review inbox",
+  "Reply drafts",
+  "Sentiment and themes",
+  "Review invitations",
+  "Competitor benchmarking",
+  "Profile performance",
+  "Location websites",
 ];
 
 // Only real, reachable routes belong here. Google's OAuth verification review
@@ -46,9 +50,13 @@ export function SiteFooter() {
                 className="h-9 w-auto object-contain"
               />
             </Link>
+            {/* Was "Automate reviews, delight customers, and win local search."
+                "Automate reviews" reads as generating or manipulating reviews,
+                which is the single riskiest phrase a review-management tool can
+                put on its homepage. */}
             <p className="mt-4 max-w-sm text-sm text-muted-foreground">
-              The AI growth platform for Google reputation. Automate reviews,
-              delight customers, and win local search.
+              Read, answer, and understand your Google reviews from one place —
+              for a single shop or a hundred locations.
             </p>
           </div>
 
@@ -58,14 +66,16 @@ export function SiteFooter() {
               Features
             </div>
             <ul className="mt-4 space-y-2.5">
+              {/* Root-relative: this footer renders on every page, and a bare
+                  "#features" anchor goes nowhere from /about or /pricing. */}
               {features.map((f) => (
                 <li key={f}>
-                  <a
-                    href="#features"
+                  <Link
+                    href="/#features"
                     className="text-sm text-foreground/80 transition-colors hover:text-foreground"
                   >
                     {f}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

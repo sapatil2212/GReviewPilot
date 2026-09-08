@@ -14,19 +14,30 @@ const inter = Inter({
   variable: "--font-inter",
 });
 
+/**
+ * The title and description here are the first thing an OAuth reviewer sees —
+ * in the browser tab, in search results, and in any link preview — so they get
+ * the same treatment as the homepage body copy.
+ *
+ * Previously: "Automate reviews with AI replies ... and local SEO". Three
+ * problems in one sentence. "Automate reviews" reads as generating or
+ * manipulating reviews, which is what Google's Maps content policy is aimed at.
+ * Reply drafts are produced by a deterministic composer, not a model. And local
+ * SEO rank tracking has no implementing code.
+ */
 export const metadata: Metadata = {
   title: {
-    default: "GReviewPilot — AI Google Reputation Platform",
+    default: "GReviewPilot — Google review management for local businesses",
     template: "%s — GReviewPilot",
   },
   description:
-    "GReviewPilot is the AI growth platform for Google reputation. Automate reviews with AI replies, QR campaigns, sentiment analytics, and local SEO — built for modern businesses.",
+    "Manage the reviews on your Google Business Profile from one place: read every review across your locations, draft and publish owner replies, invite customers to review you, and track how your profile performs on Search and Maps.",
   openGraph: {
     type: "website",
     siteName: "GReviewPilot",
-    title: "GReviewPilot — AI Google Reputation Platform",
+    title: "GReviewPilot — Google review management for local businesses",
     description:
-      "Build trust. Automate reviews. Grow your business with AI. The AI-first platform for Google reviews, reputation, and local SEO.",
+      "One inbox for your Google reviews. Draft and publish owner replies, see sentiment and recurring themes, and follow your profile's performance on Search and Maps.",
   },
   twitter: {
     card: "summary_large_image",

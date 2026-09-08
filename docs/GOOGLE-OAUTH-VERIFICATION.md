@@ -21,6 +21,24 @@ timelines, and each is useless without the other.
 verified OAuth app on a non-approved project lets users consent and then see
 nothing.
 
+### Current status — read before doing anything
+
+| | State | Evidence |
+| --- | --- | --- |
+| **A** — Business Profile API access | **Submitted, awaiting Google.** Support case **4-6556000041160** is open. | Quota 0 QPM, and `Google My Business API` is absent from the project's enabled-API list — that API is [only visible to approved projects](https://developers.google.com/my-business/content/basic-setup). |
+| **B** — OAuth app verification | **Never submitted.** | Console reports "Verification is not required since your app is in testing status." Publishing status is Testing; the Data access page lists **zero** scopes. |
+
+> **Do not file a second Basic API Access request.** Case 4-6556000041160 is
+> already in the queue. A duplicate application does not speed it up and risks
+> both being closed. Follow up on the existing thread instead.
+>
+> A 0 QPM quota proves the project is *not approved*. It does **not** prove
+> nothing was submitted — those are different states, and only the case thread
+> distinguishes them.
+
+Track B is entirely in your hands and is not blocked by Track A. Do it now:
+declare the scopes, publish the app, submit for verification.
+
 ---
 
 ## Phase 0 — Fix these before Google looks at your site
@@ -52,9 +70,66 @@ scopes, the reviewer display names and photo URLs you store, AES-256-GCM token
 encryption, Gemini processing, and the 14-day / 90-day retention windows.
 **Have a lawyer review all five before submitting.**
 
-### 0.2 Remove claims you cannot substantiate — NOT done, blocking
+### 0.2 Remove claims you cannot substantiate — partly done
 
-Your public pages currently assert things the codebase contradicts:
+The certification, funding, investor, named-staff, uptime-SLA, customer-count
+and data-residency claims listed below have been **removed** from `/`, `/about`,
+`/pricing` and `/contact`. The table is kept as a record of what was cut and why,
+so none of it creeps back in.
+
+A later audit of every public page against the service code found claims for
+features with **no implementing code**. The homepage surface — `app/page.tsx`,
+`src/components/site/hero-parts.tsx`, `src/components/site/footer.tsx` and the
+plan catalog in `src/lib/plans.ts` — has since been rewritten against the code.
+`/pricing`, `/about` and `/contact` have **not**.
+
+| Claim | Where | Reality | Status |
+| --- | --- | --- | --- |
+| Local SEO **grid rank tracking** | homepage ×2, pricing ×2, feature card | No rank storage, no grid geometry, no job. Nothing. | Homepage **done** (feature card is now "Profile performance", describing the metrics `performanceSync.ts` really fetches). Pricing outstanding. |
+| **SSO / SAML** — shown as a ✓ in the comparison table | pricing, `plans.ts` SCALE features | No SAML/IdP code of any kind. A ✓ is the strongest form of the claim. | `plans.ts` and homepage **done**. Pricing table outstanding. |
+| **Slack alerts** | pricing ×2 | Zero matches for `slack` in `src/**`. | Outstanding. |
+| **SMS** campaigns | homepage, pricing | No SMS provider. (Recipients are no longer marked SENT — see `campaign.service.ts`.) | Homepage **done**. Pricing outstanding. |
+| **Sentiment forecasting** | pricing | No forecasting code. | Outstanding. |
+| **Custom AI fine-tuning** | homepage | Gemini is prompted, never fine-tuned. | **Done** — now "custom reply voice and content rules". |
+| **Auto-reply / "autopilot"** | homepage ×3, pricing, `plans.ts` GROWTH blurb | `AUTO_SEND` only marks a draft `APPROVED`; nothing dispatches approved drafts. | Homepage and `plans.ts` **done**. A homepage FAQ now states plainly that nothing publishes without a person. Pricing outstanding. |
+| "**AI** review replies" | everywhere | `registerReplyProducer` is never called. The live producer is `composeDeterministicReply`, a template composer. Gemini powers sentiment, insights, competitor and content generation — but not replies. | Homepage, footer and `plans.ts` **done** — "reply drafts" throughout, with one FAQ naming Gemini for the features that do use it. Pricing outstanding. |
+| Starter price | homepage said ₹1,999, `/pricing` says ₹0 | Two public pages disagreed. | **Done** — the homepage now renders `SUBSCRIPTION_PLANS` instead of a second hardcoded list, so it cannot drift again. |
+| "Unlimited AI reply drafts" vs "50 / month" | homepage vs `/pricing` | Same. | **Done**, same fix. |
+| Homepage pricing CTAs | homepage | All three were dead `#` links. | **Done** — Starter/Growth → `/auth?mode=signup`, Scale → `/contact`. |
+| Hero "dashboard" labelled **Live** | homepage, rendered twice | Hardcoded mock values, including a "Reputation Score" metric the product does not have. | **Done** — badge reads "Example", figures are static, the tiles map to metrics that exist, and a caption states it is an illustration with sample data. |
+
+Naming still to settle, a business decision rather than a claim: `/pricing`
+calls the third tier **Enterprise** while `plans.ts` and now the homepage call
+it **Scale**.
+
+### 0.2b Review-invitation wording — the risk that outranks the rest
+
+Separate from unsubstantiated features, and more serious. Google's
+[Maps user-generated content policy](https://support.google.com/contributionpolicy/answer/7400114)
+prohibits soliciting content that does not reflect a genuine experience, and
+Google added an explicit prohibition on filtering customers by sentiment before
+showing a review link in its April 2026 policy update. The homepage previously
+carried the headline "**Automate Reviews**" and described QR flows that "route
+unhappy customers to private feedback". Both have been removed, and a homepage
+FAQ now states that every customer gets the same review link.
+
+**The product still does the thing the copy described.** Two behaviours need a
+decision from you, and neither is a copy fix:
+
+1. `src/components/review/review-funnel.tsx` `pickRating()` sends 4–5★ to the
+   Google review page and 1–3★ to a private feedback form. That is review
+   gating.
+2. The same funnel calls `reviewGenerator.service.ts` to write review text for
+   the customer to copy and paste, seeded with the business's own SEO
+   `keywords` and `highlights`. Content the business drafted, posted from the
+   customer's account, is not the customer's genuine experience.
+
+Both are publicly reachable at `/review/{tenant}/{location}` and `/q/{code}`, so
+a reviewer can find them without your help. The compliant shape is to offer
+every customer the public review link and the private feedback channel side by
+side, at every star rating, and to drop the pre-written review text.
+
+For the record, the original list of already-removed claims:
 
 | Claim | Where | Problem |
 | --- | --- | --- |
@@ -111,18 +186,32 @@ Cloud console → **APIs & Services → Quotas**, filter to a Business Profile A
 ### A.4 Enable all eight APIs
 
 API Library → search each → **Enable**. Missing one produces a 403 only on the
-call that needs it, which is painful to debug:
+call that needs it, which is painful to debug.
 
-1. Google My Business API
-2. My Business Account Management API
-3. My Business Business Information API
-4. My Business Lodging API
-5. My Business Place Actions API
-6. My Business Notifications API
-7. My Business Verifications API
-8. My Business Q&A API
+The four this codebase actually calls — enable these first:
 
-Also enable **Places API** (Quick Connect and Places review sync).
+1. **Google My Business API** (`mybusiness.googleapis.com`) — reviews list and
+   reply upsert. Only visible once Track A is approved, so its absence from the
+   API list is how you can tell the case is still pending.
+2. **My Business Account Management API** — account discovery.
+3. **My Business Business Information API** — locations.
+4. **Business Profile Performance API** — analytics metrics. Easy to miss; it is
+   not named "My Business ...".
+
+Optional, not called by any current code path — enable only if you add features
+that need them: My Business Lodging API, My Business Place Actions API,
+My Business Notifications API, My Business Verifications API.
+
+> **My Business Q&A API is gone.** Google
+> [discontinued it on 3 November 2025](https://developers.google.com/my-business/content/qanda/change-log);
+> questions and answers can no longer be read or posted through any API. Earlier
+> revisions of this document listed it as required. Do not go looking for it, and
+> do not advertise Q&A sync.
+
+Also enable **Places API (New)** (Quick Connect and Places review sync), and note
+that it needs an **API key** — the project currently has none, while
+`GOOGLE_MAPS_API_KEY` is populated, so that key belongs to a different project or
+has been deleted.
 
 ---
 
@@ -151,11 +240,22 @@ Cloud console → **APIs & Services → OAuth consent screen** (newer console:
 | App name | `GReviewPilot` — must match your site and logo |
 | User support email | a monitored address |
 | App logo | square PNG/JPG, 120×120, ≤1 MB, no rounded corners baked in |
-| Application home page | `https://app.greviewpilot.com` |
-| Privacy policy link | `https://app.greviewpilot.com/privacy` |
-| Terms of service link | `https://app.greviewpilot.com/terms` |
+| Application home page | `https://greviewpilot.com` |
+| Privacy policy link | `https://greviewpilot.com/privacy` |
+| Terms of service link | `https://greviewpilot.com/terms` |
 | Authorized domains | `greviewpilot.com` |
 | Developer contact email | monitored; Google replies here |
+
+> **Use the apex domain, not `app.greviewpilot.com`.** An earlier revision of
+> this document specified the `app.` subdomain. It has no DNS record at all, so
+> a reviewer clicking the home page or privacy policy link would get a DNS
+> failure — the single most common rejection cause. `APP_URL` and
+> `GOOGLE_REDIRECT_URI` both use the apex; the console must match.
+>
+> Keep the **user support email** identical to the address published on the site
+> (`contact.greviewpilot@gmail.com`). The console currently has
+> `contactgreviewpilot@gmail.com` — the same Gmail inbox, since Gmail ignores
+> dots, but a different string to a reviewer comparing the two.
 
 Uploading a logo triggers brand verification, which adds review time but is
 expected for a published app.
@@ -195,12 +295,22 @@ and slows review.
 redirect URIs**:
 
 ```
-https://app.greviewpilot.com/api/google/callback
+https://greviewpilot.com/api/google/callback
 ```
 
 Byte-for-byte identical to `GOOGLE_REDIRECT_URI`. No trailing slash, correct
-scheme, correct host. Add a `http://localhost:3000/api/google/callback` entry
-for development.
+scheme, correct host.
+
+> **Do not add `http://localhost:3000/api/google/callback` to this client.**
+> An earlier revision of this document told you to. Google's
+> [brand verification policy](https://developers.google.com/identity/verification/authentication-policy-compliance)
+> states that a production OAuth client must not contain test environments,
+> redirect URIs, or JavaScript origins available only to your development team —
+> so a localhost entry is grounds for rejection.
+>
+> Create a **second OAuth client** for local development instead, and point the
+> dev `.env` at it. `.env.local` already overrides `GOOGLE_REDIRECT_URI` for
+> localhost, so only the client id/secret need to differ.
 
 Verify what the app actually uses:
 
@@ -222,16 +332,29 @@ Something like:
 > GReviewPilot is a reputation management tool for local businesses. Users
 > connect the Google Business Profile they own or manage so we can:
 >
+> - list the accounts they manage (`mybusinessaccountmanagement.googleapis.com`
+>   `accounts.list`) to discover which profiles the connection covers;
 > - read their locations (`mybusinessbusinessinformation.googleapis.com`
 >   `accounts.locations.list`) to display them and let the user link each one to
 >   a workspace location;
 > - read reviews (`mybusiness.googleapis.com` `accounts.locations.reviews.list`)
 >   to show them in a unified inbox with sentiment analysis;
-> - publish review replies the user has written or approved.
+> - publish the owner reply the user has written or approved
+>   (`mybusiness.googleapis.com` `accounts.locations.reviews.updateReply`), and
+>   remove it again when the user deletes it;
+> - read performance metrics
+>   (`businessprofileperformance.googleapis.com`
+>   `locations.fetchMultiDailyMetricsTimeSeries`) for the analytics dashboard.
 >
 > `business.manage` is the only scope Google offers for this, and it is the
 > minimum that supports these features. Data is used solely to deliver them, is
 > never sold, and is never used for advertising.
+
+Every call in that list is implemented — `updateReply` and `deleteReply` live in
+`GoogleBusinessClient` and are driven by `googleReplyPublish.service.ts`. Check
+the list against the code before you submit: a justification describing a call
+the app does not make is a rejection waiting to happen, and this document
+previously claimed reply publishing months before it existed.
 
 ### B.6 Record the demo video
 
@@ -251,6 +374,13 @@ It must show, in one continuous recording:
    syncing into the inbox, a reply being drafted and published.
 5. **How a user revokes access and deletes data** — walk through
    Integrations → Google → Disconnect, and show the `/data-deletion` page.
+
+> **Step 4 needs Track A.** Locations, reviews and reply publishing all fail with
+> `GOOGLE_API_DISABLED` while case 4-6556000041160 is pending, so the video
+> cannot be recorded convincingly yet — a reply will save locally and sit in
+> `UNAVAILABLE` instead of appearing on the profile. Everything else in Track B
+> (scopes, branding, publishing, redirect URIs) can and should be finished now;
+> record the video the day access lands.
 
 Narrate or caption it. Keep it under ~5 minutes.
 

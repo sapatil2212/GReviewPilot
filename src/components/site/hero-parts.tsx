@@ -2,18 +2,28 @@ import { useEffect, useRef, useState } from "react";
 import {
   Star,
   TrendingUp,
-  Sparkles,
   QrCode,
   MessageSquare,
   BarChart3,
   MapPin,
-  ArrowUpRight,
+  Inbox,
+  PenLine,
   CheckCircle2,
 } from "lucide-react";
-import { useCountUp, useInView } from "@/lib/hooks";
+import { useInView } from "@/lib/hooks";
 
 /* ----------------------------- Floating dashboard ---------------------------- */
 
+/**
+ * Illustration of the product UI.
+ *
+ * Everything inside is sample data for a made-up business, and the frame says
+ * so. It previously animated count-up figures (4.9★, 12,847 reviews, a
+ * "Reputation Score" the product does not have) under a badge reading "Live",
+ * which presents fabricated numbers as a real, current reading of a real
+ * account. A reviewer comparing that against a fresh, empty workspace sees a
+ * misrepresentation, so the numbers are now static and captioned.
+ */
 export function HeroDashboard() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
@@ -35,10 +45,6 @@ export function HeroDashboard() {
       el.removeEventListener("mouseleave", onLeave);
     };
   }, []);
-
-  const rating = useCountUp(4.9, 1800);
-  const reviews = useCountUp(12847, 2000);
-  const growth = useCountUp(38, 1600);
 
   return (
     <div
@@ -67,10 +73,12 @@ export function HeroDashboard() {
               <span className="h-2.5 w-2.5 rounded-full bg-green-400/80" />
             </div>
             <div className="hidden items-center gap-2 rounded-md border border-border bg-background px-2 py-1 text-[11px] text-muted-foreground sm:flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
               greviewpilot.com / dashboard
             </div>
-            <div className="text-[11px] text-muted-foreground">Live</div>
+            {/* Was "Live". It is a static mockup, so saying so is the honest label. */}
+            <div className="rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+              Example
+            </div>
           </div>
 
           <div className="grid gap-3 p-4 md:grid-cols-12">
@@ -86,7 +94,7 @@ export function HeroDashboard() {
               {[
                 ["Overview", true],
                 ["Reviews", false],
-                ["AI Replies", false],
+                ["Replies", false],
                 ["Campaigns", false],
                 ["Insights", false],
                 ["Competitors", false],
@@ -114,29 +122,32 @@ export function HeroDashboard() {
 
             {/* Main content */}
             <div className="md:col-span-9 space-y-3">
-              {/* KPI row */}
+              {/* KPI row. Every tile here maps to a metric the app really
+                  stores: the rating and count come from synced reviews, and
+                  website clicks come from the Business Profile Performance
+                  API. The old "Reputation Score /100" tile did not exist
+                  anywhere in the product. */}
               <div className="grid grid-cols-3 gap-3">
                 <KpiCard
                   icon={<Star className="h-3.5 w-3.5" />}
-                  label="Google Rating"
-                  value={rating.toFixed(1)}
+                  label="Google rating"
+                  value="4.6"
                   suffix="★"
-                  trend="+0.4"
+                  note="Across synced reviews"
                   accent="from-warning/20 to-warning/0"
                 />
                 <KpiCard
                   icon={<MessageSquare className="h-3.5 w-3.5" />}
-                  label="Total Reviews"
-                  value={Math.round(reviews).toLocaleString()}
-                  trend="+312 this wk"
+                  label="Reviews synced"
+                  value="1,248"
+                  note="All locations"
                   accent="from-primary/20 to-primary/0"
                 />
                 <KpiCard
                   icon={<TrendingUp className="h-3.5 w-3.5" />}
-                  label="Reputation Score"
-                  value={`${Math.round(growth) + 54}`}
-                  suffix="/100"
-                  trend={`+${Math.round(growth)}%`}
+                  label="Website clicks"
+                  value="326"
+                  note="Last 30 days"
                   accent="from-secondary/20 to-secondary/0"
                 />
               </div>
@@ -158,7 +169,7 @@ export function HeroDashboard() {
                 </div>
               </div>
 
-              {/* Review + AI reply */}
+              {/* Review + suggested owner reply */}
               <div className="rounded-xl border border-border bg-background p-3">
                 <div className="mb-2 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -176,23 +187,28 @@ export function HeroDashboard() {
                     </div>
                   </div>
                   <div className="flex items-center gap-1 rounded-full border border-primary/20 bg-primary/5 px-2 py-0.5 text-[10px] font-medium text-primary">
-                    <Sparkles className="h-2.5 w-2.5" /> AI Draft ready
+                    <PenLine className="h-2.5 w-2.5" /> Draft ready
                   </div>
                 </div>
                 <p className="text-[11.5px] leading-relaxed text-foreground/85">
                   &ldquo;Absolutely loved the pour-over. The barista remembered my
                   order — such a warm neighbourhood spot.&rdquo;
                 </p>
+                {/* "98% match" was a confidence score the product never
+                    computes, and "GReviewPilot AI" mislabelled the composer —
+                    drafts come from the tone and phrasing rules the business
+                    configures, not from a model. */}
                 <div className="mt-2 rounded-lg border border-primary/20 bg-primary/[0.04] p-2">
                   <div className="mb-1 flex items-center justify-between text-[10px] text-primary">
                     <span className="flex items-center gap-1">
-                      <Sparkles className="h-2.5 w-2.5" /> GReviewPilot AI · warm tone
+                      <PenLine className="h-2.5 w-2.5" /> Suggested reply · warm tone
                     </span>
-                    <span className="text-muted-foreground">98% match</span>
+                    <span className="text-muted-foreground">Edit before publishing</span>
                   </div>
                   <p className="text-[11px] leading-relaxed text-foreground/80">
-                    Ananya, you just made our day! Rajesh will be thrilled to hear
-                    the pour-over hit the spot. See you soon — your usual will be waiting. ☕
+                    Thank you for the kind words, Ananya. We are glad the
+                    pour-over hit the spot, and we will pass that on to the
+                    team. See you again soon.
                   </p>
                 </div>
               </div>
@@ -200,6 +216,11 @@ export function HeroDashboard() {
           </div>
         </div>
       </div>
+
+      <p className="relative mt-3 text-center text-[11.5px] text-muted-foreground">
+        Illustration of the GReviewPilot dashboard. Sample business, sample
+        figures.
+      </p>
     </div>
   );
 }
@@ -209,14 +230,15 @@ function KpiCard({
   label,
   value,
   suffix,
-  trend,
+  note,
   accent,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
   suffix?: string;
-  trend: string;
+  /** What the number covers. Replaced `trend`, which showed invented deltas. */
+  note: string;
   accent: string;
 }) {
   return (
@@ -231,7 +253,7 @@ function KpiCard({
         <span className="text-[22px] font-semibold tracking-tight">{value}</span>
         {suffix && <span className="text-[12px] text-muted-foreground">{suffix}</span>}
       </div>
-      <div className="relative mt-0.5 text-[10px] font-medium text-success">{trend}</div>
+      <div className="relative mt-0.5 text-[10px] text-muted-foreground">{note}</div>
     </div>
   );
 }
@@ -357,48 +379,56 @@ function Legend({ color, label, value }: { color: string; label: string; value: 
 
 const COMPETITOR_HOVER_ACCENT = "from-primary/15 via-primary/10 to-secondary/15";
 
+/**
+ * Feature cards.
+ *
+ * Each `tag` describes the scope of the feature, not a performance figure.
+ * The previous tags were outcome and speed metrics ("12s avg reply",
+ * "5.2× more reviews", "Grid rank tracking", "5 rivals tracked") that nothing
+ * in the codebase measures, produces, or in two cases implements at all.
+ */
 export const FEATURES = [
   {
-    icon: MessageSquare,
-    title: "AI Review Replies",
-    desc: "Draft on-brand responses in seconds. Learns your tone, escalates the tough ones.",
+    icon: Inbox,
+    title: "One review inbox",
+    desc: "Reviews from every connected Google location land in a single list you can filter, search, and assign.",
     accent: COMPETITOR_HOVER_ACCENT,
-    stat: "12s avg reply",
+    tag: "All locations",
   },
   {
-    icon: QrCode,
-    title: "QR Review Campaigns",
-    desc: "Turn every table, invoice, and package into a review moment with smart QR flows.",
+    icon: PenLine,
+    title: "Reply drafts you control",
+    desc: "Each review gets a starting draft built from your tone, greeting, sign-off, and the phrases you never want used. You edit it, then publish to Google.",
     accent: COMPETITOR_HOVER_ACCENT,
-    stat: "5.2× more reviews",
+    tag: "You approve",
   },
   {
     icon: BarChart3,
-    title: "Reputation Analytics",
-    desc: "Live dashboards for ratings, sentiment, funnels, and customer intent.",
+    title: "Sentiment and themes",
+    desc: "Reviews are scored and tagged so you can see what customers keep praising and what keeps going wrong.",
     accent: COMPETITOR_HOVER_ACCENT,
-    stat: "Real-time",
+    tag: "Per review",
   },
   {
-    icon: MapPin,
-    title: "Local SEO Insights",
-    desc: "Track rank in every neighborhood grid and see exactly what to fix.",
+    icon: QrCode,
+    title: "Review invitations",
+    desc: "Printable QR codes and email invitations that point customers to your Google review page, with scan and click counts per campaign.",
     accent: COMPETITOR_HOVER_ACCENT,
-    stat: "Grid rank tracking",
+    tag: "QR and email",
   },
   {
     icon: TrendingUp,
-    title: "Competitor Tracking",
-    desc: "Benchmark against your top 5 rivals — ratings, keywords, and posting cadence.",
+    title: "Competitor benchmarking",
+    desc: "Add nearby businesses and compare your rating and review count against theirs.",
     accent: COMPETITOR_HOVER_ACCENT,
-    stat: "5 rivals tracked",
+    tag: "Up to 25",
   },
   {
-    icon: Sparkles,
-    title: "AI Business Coach",
-    desc: "Weekly recommendations that actually move your rating and revenue.",
+    icon: MapPin,
+    title: "Profile performance",
+    desc: "How often each location appears on Google Search and Maps, plus calls and website clicks from your profile.",
     accent: COMPETITOR_HOVER_ACCENT,
-    stat: "12 growth plays",
+    tag: "Search and Maps",
   },
 ];
 
@@ -407,7 +437,7 @@ export function FeatureCard({
   title,
   desc,
   accent,
-  stat,
+  tag,
 }: (typeof FEATURES)[number]) {
   return (
     <div className="group relative rounded-2xl border border-border bg-background p-6 transition-all duration-500 hover:-translate-y-1 hover:shadow-elevated">
@@ -418,19 +448,17 @@ export function FeatureCard({
         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[image:var(--gradient-brand)] text-white shadow-glow transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3">
           <Icon className="h-5 w-5" />
         </div>
-        <div className="flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-1 text-[10px] font-medium text-muted-foreground">
-          <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
-          {stat}
+        {/* No pulsing status dot: it implied a live reading behind a static label. */}
+        <div className="rounded-full border border-border bg-surface px-2 py-1 text-[10px] font-medium text-muted-foreground">
+          {tag}
         </div>
       </div>
       <h3 className="relative mt-5 text-[17px] font-semibold tracking-tight">{title}</h3>
       <p className="relative mt-1.5 text-[13.5px] leading-relaxed text-muted-foreground">
         {desc}
       </p>
-      <div className="relative mt-5 flex items-center gap-1 text-[12.5px] font-medium text-primary">
-        Learn more
-        <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-      </div>
+      {/* Dropped the "Learn more →" affordance: it was a div, not a link, so it
+          looked clickable and went nowhere. */}
     </div>
   );
 }

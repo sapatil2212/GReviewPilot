@@ -9,6 +9,11 @@ import { buildOrderBy, type PaginationQuery } from "@/server/utils/pagination";
 
 const INCLUDE = {
   location: { select: { id: true, name: true, slug: true, city: true } },
+  // Feedback from a QR pointed at an unconnected business has no location;
+  // the QR is the only thing that names who it's about.
+  sourceQrCode: {
+    select: { id: true, label: true, customBusinessName: true },
+  },
 } satisfies Prisma.PrivateFeedbackInclude;
 
 export type PrivateFeedbackWithRelations = Prisma.PrivateFeedbackGetPayload<{

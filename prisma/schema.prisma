@@ -203,6 +203,56 @@ enum AuditAction {
   SITE_FORM_UPDATED
   SITE_FORM_DELETED
   SITE_FORM_SUBMISSION_RECEIVED
+  // Lead management
+  LEAD_ASSIGNED
+  LEAD_UNASSIGNED
+  LEAD_NOTE_ADDED
+  LEAD_FOLLOWUP_SET
+  LEAD_EXPORTED
+  // Review campaigns
+  CAMPAIGN_CREATED
+  CAMPAIGN_UPDATED
+  CAMPAIGN_SCHEDULED
+  CAMPAIGN_SENT
+  CAMPAIGN_PAUSED
+  CAMPAIGN_DELETED
+  // Reports
+  REPORT_GENERATED
+  REPORT_EXPORTED
+  // Notifications
+  NOTIFICATION_BROADCAST
+  // Subscription / plan lifecycle
+  PLAN_CHANGED
+  PLAN_UPGRADED
+  PLAN_DOWNGRADED
+  SUBSCRIPTION_RENEWED
+  SUBSCRIPTION_EXPIRED
+  USAGE_LIMIT_REACHED
+  // AI insight generation
+  AI_INSIGHT_GENERATED
+  AI_CONTENT_GENERATED
+  COMPETITOR_ADDED
+  COMPETITOR_REMOVED
+  // Two-factor auth
+  TWO_FACTOR_ENABLED
+  TWO_FACTOR_DISABLED
+  TWO_FACTOR_CHALLENGE_FAILED
+  TWO_FACTOR_RECOVERY_USED
+  // Backup & restore
+  BACKUP_CREATED
+  BACKUP_DOWNLOADED
+  BACKUP_RESTORED
+  // Support tickets
+  SUPPORT_TICKET_CREATED
+  SUPPORT_TICKET_REPLIED
+  SUPPORT_TICKET_STATUS_CHANGED
+  // Super admin platform ops
+  SUPER_ADMIN_IMPERSONATE_START
+  SUPER_ADMIN_IMPERSONATE_STOP
+  SUPER_ADMIN_PLAN_CHANGED
+  PLATFORM_SETTING_UPDATED
+  PLATFORM_CONTENT_UPDATED
+  PLATFORM_ANNOUNCEMENT_PUBLISHED
 }
 
 enum QrType {
@@ -231,6 +281,28 @@ enum ReviewStatus {
   REPLIED
   ARCHIVED
   FLAGGED
+}
+
+/// Whether a locally written reply has reached the public Google Business
+/// Profile. A `ReviewReply` row existing is NOT evidence the reviewer or the
+/// public can see it — only `PUBLISHED` means that. Kept separate from
+/// `ReviewReply.isFromGoogle`, which records the opposite direction (the reply
+/// was read *from* Google during sync).
+enum ReplyPublishState {
+  /// Cannot be published: the review has no Business Profile resource name,
+  /// because it was entered manually or came from the Places fallback.
+  NOT_APPLICABLE
+  /// Saved locally, not yet pushed — either awaiting the first attempt or a
+  /// retry after a transient failure.
+  PENDING
+  /// Live on the Google Business Profile.
+  PUBLISHED
+  /// Google refused and retrying will not help. See `publishError`.
+  FAILED
+  /// The Cloud project is not allowlisted for the Business Profile API yet.
+  /// Deliberately distinct from FAILED: nothing is wrong with the reply, and it
+  /// will publish on a later retry once access is granted.
+  UNAVAILABLE
 }
 
 enum SentimentType {
@@ -348,6 +420,7 @@ enum GoogleAccountStatus {
 
 enum SyncKind {
   ACCOUNTS
+  PERFORMANCE
   LOCATIONS
   BUSINESS_PROFILE
   REVIEWS
@@ -513,6 +586,13 @@ model Tenant {
   syncRuns            SyncRun[]
   reviews             Review[]
   reviewTags          ReviewTag[]
+  rvBusinesses        RvBusiness[]
+  rvCampaigns         RvCampaign[]
+  rvQrCodes           RvQrCode[]
+  rvAllInOneQrs       RvAllInOneQr[]
+  rvApprovals         RvApproval[]
+  rvEvents            RvEvent[]
+  rvAiRequests        RvAiRequest[]
   posts               GooglePost[]
   privateFeedback     PrivateFeedback[]
   qrCodes             QrCode[]
@@ -521,6 +601,13 @@ model Tenant {
   sites               Site[]
   aiPersonality       BusinessPersonality?
   aiReplyDrafts       AiReplyDraft[]
+  notifications       Notification[]
+  competitors         Competitor[]
+  aiContentDrafts     AiContentDraft[]
+  reports             SavedReport[]
+  campaigns           ReviewCampaign[]
+  supportTickets      SupportTicket[]
+  backups             WorkspaceBackup[]
 
   @@index([status])
   @@index([plan])
@@ -546,6 +633,17 @@ model User {
   lastLoginAt      DateTime?
   failedLoginCount Int        @default(0)
   lockedUntil      DateTime?
+
+  // ---------- Two-factor authentication (TOTP) ----------
+  // `twoFactorSecret` is the base32 TOTP secret, AES-GCM encrypted before
+  // persistence (see src/server/utils/crypto.ts) — never stored in the clear.
+  // `twoFactorRecoveryCodes` is a Json string[] of SHA-256 hashes of one-time
+  // recovery codes; a code is removed from the set once used.
+  twoFactorEnabled       Boolean   @default(false)
+  twoFactorSecret        String?   @db.Text
+  twoFactorRecoveryCodes Json?
+  twoFactorVerifiedAt    DateTime?
+
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
 
@@ -566,6 +664,7 @@ model User {
   reviewReplies       ReviewReply[]        @relation("ReviewReplier")
   postsCreated        GooglePost[]         @relation("PostCreator")
   qrCodesCreated      QrCode[]             @relation("QrCreator")
+  notifications       Notification[]
 
   @@index([tenantId])
   @@index([status])
@@ -890,6 +989,7 @@ model Location {
   qrCodes          QrCode[]
   generatedReviews GeneratedReviewText[]
   sites            Site[]
+  dailyMetrics     LocationDailyMetric[]
 
   @@unique([tenantId, slug])
   @@index([tenantId, status])
@@ -1308,10 +1408,24 @@ model ReviewReply {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
+  /// Publish tracking for the push to Google. Defaults to PENDING because a
+  /// freshly written local reply is not yet public; the inbound sync path sets
+  /// PUBLISHED explicitly for replies it read back from Google.
+  publishState    ReplyPublishState @default(PENDING)
+  publishedAt     DateTime?
+  /// Attempt counter, so a permanently failing reply stops being retried.
+  publishAttempts Int               @default(0)
+  lastPublishAt   DateTime?
+  /// Operator-facing reason for the last failure. Never shown verbatim to
+  /// tenants — the UI maps `publishState` to sanitized copy instead.
+  publishError    String?           @db.Text
+
   review    Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
   repliedBy User?  @relation("ReviewReplier", fields: [repliedById], references: [id], onDelete: SetNull)
 
   @@index([reviewId, deletedAt])
+  /// Drives the retry sweep, which claims rows by state oldest-attempt-first.
+  @@index([publishState, lastPublishAt])
 }
 
 // =========================================================
@@ -1480,9 +1594,16 @@ model ReviewFunnelEvent {
 // =========================================================
 
 model PrivateFeedback {
-  id            String         @id @default(cuid())
-  tenantId      String
-  locationId    String?
+  id         String  @id @default(cuid())
+  tenantId   String
+  locationId String?
+
+  /// Set instead of `locationId` when the funnel was reached through a QR
+  /// pointed at a business that has no Location row here (see QrCode's
+  /// custom* columns). Without it, complaints about several unconnected
+  /// businesses would be indistinguishable in the inbox.
+  sourceQrCodeId String?
+
   rating        Int // 1–5 (usually 1–3)
   comment       String         @db.Text
   customerName  String?
@@ -1497,12 +1618,14 @@ model PrivateFeedback {
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 
-  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  location Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  location     Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  sourceQrCode QrCode?   @relation(fields: [sourceQrCodeId], references: [id], onDelete: SetNull)
 
   @@index([tenantId, status])
   @@index([tenantId, createdAt])
   @@index([locationId])
+  @@index([sourceQrCodeId])
 }
 
 // =========================================================
@@ -1603,6 +1726,24 @@ model QrCode {
   darkColor  String? @db.VarChar(7)
   lightColor String? @db.VarChar(7)
 
+  // ---- Custom (unconnected) Google review target ----
+  //
+  // A GOOGLE_REVIEW QR normally points at one of the tenant's Locations.
+  // These columns cover the other case: a business that isn't in this
+  // workspace at all (no OAuth link, no Location row) — an agency printing
+  // codes for a client, or a walk-in signup. The user pastes that
+  // business's Google review / Maps link, we resolve what we can, and the
+  // QR drives our AI review funnel before handing the customer off to
+  // `customReviewUrl` (the business's own Google review page).
+  //
+  // `locationId` stays NULL for these; `customReviewUrl` being set is what
+  // marks a GOOGLE_REVIEW QR as custom-targeted.
+  customBusinessName String? @db.VarChar(200)
+  customCategory     String? @db.VarChar(150)
+  customCity         String? @db.VarChar(120)
+  customPlaceId      String?
+  customReviewUrl    String? @db.VarChar(2000)
+
   // Denormalized scan counters (source of truth is QrScan rows).
   scanCount       Int       @default(0)
   uniqueScanCount Int       @default(0)
@@ -1613,10 +1754,11 @@ model QrCode {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  location  Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
-  createdBy User?     @relation("QrCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  scans     QrScan[]
+  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  location        Location?         @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  createdBy       User?             @relation("QrCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  scans           QrScan[]
+  privateFeedback PrivateFeedback[]
 
   @@index([tenantId, type])
   @@index([tenantId, status])
@@ -1668,6 +1810,10 @@ enum AiInsightKind {
   COMPETITOR
   WEBSITE_AUDIT
   ACTION_CENTER
+  BUSINESS_COACH
+  MARKETING_CALENDAR
+  PHOTO_ANALYSIS
+  REPUTATION_ALERT
 }
 
 model AiInsight {
@@ -2433,14 +2579,31 @@ model SiteFormSubmission {
   /// 0..1 — heuristic score from the spam checks.
   spamScore Float?
 
+  // ---------- Lead management (Module 12) ----------
+  // A form submission IS a lead. These columns turn the raw inbox into a
+  // workable pipeline without a second table: who owns it, when to chase it,
+  // and where it came from. Notes live in the relational LeadNote table so a
+  // lead can carry a running history rather than one overwritten field.
+  //
+  // `assignedToId` is a scalar (no FK relation) on purpose — it is filtered and
+  // displayed, never joined for cascade, and keeping it scalar avoids widening
+  // the User model with another back-relation.
+  assignedToId String?
+  followUpAt   DateTime?
+  /// Marketing source/UTM captured at submit time (e.g. "google", "qr", "instagram").
+  source       String?   @db.VarChar(120)
+
   createdAt DateTime @default(now())
   readAt    DateTime?
 
-  form SiteForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  form  SiteForm   @relation(fields: [formId], references: [id], onDelete: Cascade)
+  notes LeadNote[]
 
   @@index([formId, createdAt])
   @@index([siteId, status])
   @@index([tenantId])
+  @@index([tenantId, assignedToId])
+  @@index([tenantId, followUpAt])
   @@index([email])
 }
 
@@ -2479,4 +2642,743 @@ model SiteEvent {
   @@index([siteId, createdAt])
   @@index([siteId, sessionId])
   @@index([tenantId])
+}
+
+// =========================================================
+// NOTIFICATIONS (Module 18)
+//
+// One row per notification. `userId` NULL = workspace-wide (every user in
+// the tenant sees it); set = a personal notification. `dedupeKey` prevents
+// the same event (e.g. one trial-ending warning) from being written twice —
+// MySQL treats NULLs as distinct, so rows without a key are never deduped.
+//
+// In-app is the source of truth; email delivery for high-severity types is
+// fired best-effort by the service, not modeled here.
+// =========================================================
+
+enum NotificationType {
+  NEW_REVIEW
+  NEGATIVE_REVIEW
+  REVIEW_REPLY_SENT
+  LEAD_RECEIVED
+  PRIVATE_FEEDBACK
+  SUBSCRIPTION_TRIAL_ENDING
+  SUBSCRIPTION_EXPIRED
+  SUBSCRIPTION_RENEWED
+  PLAN_CHANGED
+  USAGE_LIMIT
+  AI_RECOMMENDATION
+  AI_REPUTATION_ALERT
+  CAMPAIGN_COMPLETED
+  GOOGLE_SYNC_FAILED
+  GOOGLE_DISCONNECTED
+  TEAM_INVITE
+  SUPPORT_REPLY
+  BACKUP_READY
+  SYSTEM
+  ANNOUNCEMENT
+}
+
+enum NotificationLevel {
+  INFO
+  SUCCESS
+  WARNING
+  CRITICAL
+}
+
+model Notification {
+  id       String            @id @default(cuid())
+  tenantId String
+  /// NULL = visible to all users in the tenant.
+  userId   String?
+  type     NotificationType
+  level    NotificationLevel @default(INFO)
+  title    String            @db.VarChar(300)
+  body     String?           @db.Text
+  /// Optional in-app deep link, e.g. "/dashboard/reviews?status=NEW".
+  link     String?           @db.VarChar(500)
+  /// Structured extras (ids, counts) the UI can use without parsing text.
+  data     Json?
+  /// Idempotency key for event de-duplication (nullable = not deduped).
+  dedupeKey String?          @db.VarChar(191)
+  readAt   DateTime?
+  createdAt DateTime         @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User?  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, dedupeKey])
+  @@index([tenantId, userId, readAt])
+  @@index([tenantId, createdAt])
+  @@index([userId])
+}
+
+// =========================================================
+// LOCATION DAILY METRICS (Modules 11 + 6)
+//
+// Google Business Profile Performance API time series, one row per
+// (location, date, metric). Populated by the PERFORMANCE sync handler
+// (businessprofileperformance.googleapis.com). Analytics reads these to
+// surface Profile Views, Calls, Website Clicks, and Direction Requests.
+// =========================================================
+
+enum PerformanceMetric {
+  BUSINESS_IMPRESSIONS_DESKTOP_MAPS
+  BUSINESS_IMPRESSIONS_DESKTOP_SEARCH
+  BUSINESS_IMPRESSIONS_MOBILE_MAPS
+  BUSINESS_IMPRESSIONS_MOBILE_SEARCH
+  CALL_CLICKS
+  WEBSITE_CLICKS
+  BUSINESS_DIRECTION_REQUESTS
+  BUSINESS_CONVERSATIONS
+  BUSINESS_BOOKINGS
+  BUSINESS_FOOD_ORDERS
+}
+
+model LocationDailyMetric {
+  id         String            @id @default(cuid())
+  tenantId   String
+  locationId String
+  date       DateTime          @db.Date
+  metric     PerformanceMetric
+  value      Int               @default(0)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  location Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([locationId, date, metric])
+  @@index([tenantId, date])
+  @@index([locationId, metric, date])
+}
+
+// =========================================================
+// COMPETITOR (Module 8 — AI Competitor Intelligence)
+//
+// A business the tenant wants to benchmark against. Identity + last-seen
+// public metrics (rating, review count) are stored so the AI competitor
+// report has real numbers to reason over. `raw` keeps the last Places
+// payload for auditing.
+// =========================================================
+
+model Competitor {
+  id         String  @id @default(cuid())
+  tenantId   String
+  /// Optional: benchmark within a single branch's local market.
+  locationId String?
+
+  name        String  @db.VarChar(200)
+  placeId     String?
+  address     String? @db.VarChar(500)
+  city        String? @db.VarChar(120)
+  primaryType String? @db.VarChar(150)
+  website     String? @db.VarChar(500)
+
+  rating      Decimal? @db.Decimal(2, 1)
+  reviewCount Int?
+  raw         Json?
+  note        String?  @db.VarChar(1000)
+
+  lastFetchedAt DateTime?
+  createdById   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([tenantId, locationId])
+  @@index([placeId])
+}
+
+// =========================================================
+// AI CONTENT DRAFT (Module 8 — Content Studio + generators)
+//
+// History of AI-generated marketing content: business descriptions, FAQs,
+// SEO copy, blog drafts, social captions. Saved so a tenant can revisit,
+// copy, or refine outputs rather than re-spending an AI call each time.
+// =========================================================
+
+enum AiContentKind {
+  BUSINESS_DESCRIPTION
+  FAQ
+  SEO_CONTENT
+  BLOG_POST
+  SOCIAL_CAPTION
+  MARKETING_IDEA
+  HEADLINE
+  CUSTOM
+}
+
+model AiContentDraft {
+  id       String        @id @default(cuid())
+  tenantId String
+  kind     AiContentKind
+  title    String?       @db.VarChar(300)
+  /// The user's brief / prompt inputs.
+  prompt   String?       @db.Text
+  /// The generated text (primary output).
+  output   String        @db.Text
+  /// Structured extras (e.g. FAQ pairs, SEO metadata, hashtags).
+  meta     Json?
+  /// "ai" | "template" — how it was produced.
+  source   String        @default("ai")
+  pinned   Boolean       @default(false)
+
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, kind])
+  @@index([tenantId, createdAt])
+}
+
+// =========================================================
+// LEAD NOTE (Module 12)
+//
+// Running commentary on a website lead (SiteFormSubmission). Kept relational
+// so a lead accrues a timeline instead of one overwritten note field.
+// `authorId` is scalar to avoid widening User with a back-relation.
+// =========================================================
+
+model LeadNote {
+  id           String   @id @default(cuid())
+  submissionId String
+  tenantId     String
+  authorId     String?
+  body         String   @db.Text
+  createdAt    DateTime @default(now())
+
+  submission SiteFormSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId, createdAt])
+  @@index([tenantId])
+}
+
+// =========================================================
+// SAVED REPORT (Module 19)
+//
+// A generated report snapshot. `payload` holds the computed figures so an
+// export (PDF/CSV) reproduces exactly what the user saw, and history is
+// browsable without recomputation.
+// =========================================================
+
+enum ReportKind {
+  BUSINESS
+  REVIEW
+  AI
+  MONTHLY
+  EXECUTIVE
+  PERFORMANCE
+}
+
+model SavedReport {
+  id       String     @id @default(cuid())
+  tenantId String
+  kind     ReportKind
+  title    String     @db.VarChar(300)
+
+  periodStart DateTime
+  periodEnd   DateTime
+  /// Optional narrowing to a single location.
+  locationId  String?
+
+  /// Structured report body; shape depends on `kind`.
+  payload Json
+
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, kind])
+  @@index([tenantId, createdAt])
+}
+
+// =========================================================
+// REVIEW CAMPAIGNS (Module 14)
+//
+// A campaign asks past customers for a review over a channel (email / SMS /
+// WhatsApp / QR). Each recipient gets a unique tracking token; the public
+// redirect logs the click and hands off to the AI review funnel, and a
+// funnel redirect-to-Google marks the recipient CONVERTED. Counters are
+// denormalized for cheap list rendering; recipient rows are the truth.
+// =========================================================
+
+enum CampaignChannel {
+  EMAIL
+  SMS
+  WHATSAPP
+  QR
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  SENT
+  PAUSED
+  CANCELLED
+}
+
+enum CampaignRecipientStatus {
+  PENDING
+  QUEUED
+  SENT
+  FAILED
+  CLICKED
+  CONVERTED
+  UNSUBSCRIBED
+}
+
+model ReviewCampaign {
+  id         String          @id @default(cuid())
+  tenantId   String
+  locationId String?
+  name       String          @db.VarChar(200)
+  channel    CampaignChannel
+  status     CampaignStatus  @default(DRAFT)
+
+  /// Email subject (EMAIL only). Ignored for other channels.
+  subject String? @db.VarChar(300)
+  /// Message body/template. Supports {{name}} and {{link}} placeholders.
+  message String  @db.Text
+
+  scheduledAt DateTime?
+  sentAt      DateTime?
+
+  // Denormalized counters (source of truth is CampaignRecipient rows).
+  recipientCount  Int @default(0)
+  sentCount       Int @default(0)
+  clickCount      Int @default(0)
+  conversionCount Int @default(0)
+  failedCount     Int @default(0)
+
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant     Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  recipients CampaignRecipient[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, channel])
+}
+
+model CampaignRecipient {
+  id         String                  @id @default(cuid())
+  campaignId String
+  tenantId   String
+  name       String?                 @db.VarChar(200)
+  email      String?                 @db.VarChar(320)
+  phone      String?                 @db.VarChar(40)
+  status     CampaignRecipientStatus @default(PENDING)
+
+  /// Unique tracking token — forms the public link /r/c/<token>.
+  token String @unique @db.VarChar(64)
+
+  sentAt      DateTime?
+  clickedAt   DateTime?
+  convertedAt DateTime?
+  error       String?   @db.VarChar(500)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  campaign ReviewCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, status])
+  @@index([tenantId])
+}
+
+// =========================================================
+// SUPPORT TICKETS (Module 2 — Super Admin support)
+//
+// Tenant-raised tickets triaged by super admins. Threaded messages carry an
+// author type (TENANT vs SUPER_ADMIN) so the transcript renders sides
+// correctly even after the author user row is gone.
+// =========================================================
+
+enum SupportTicketStatus {
+  OPEN
+  PENDING
+  RESOLVED
+  CLOSED
+}
+
+enum SupportPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum SupportAuthorType {
+  TENANT
+  SUPER_ADMIN
+  SYSTEM
+}
+
+model SupportTicket {
+  id       String              @id @default(cuid())
+  tenantId String
+  subject  String              @db.VarChar(300)
+  status   SupportTicketStatus @default(OPEN)
+  priority SupportPriority     @default(NORMAL)
+  category String?             @db.VarChar(120)
+
+  createdById     String?
+  assignedAdminId String?
+
+  lastMessageAt DateTime @default(now())
+  resolvedAt    DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant   Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  messages SupportTicketMessage[]
+
+  @@index([tenantId, status])
+  @@index([status, lastMessageAt])
+  @@index([tenantId, createdAt])
+}
+
+model SupportTicketMessage {
+  id         String            @id @default(cuid())
+  ticketId   String
+  tenantId   String
+  authorId   String?
+  authorType SupportAuthorType
+  body       String            @db.Text
+  attachments Json?
+  createdAt  DateTime          @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+  @@index([tenantId])
+}
+
+// =========================================================
+// WORKSPACE BACKUP (Module 21)
+//
+// Metadata for a workspace data export. The JSON archive itself is written
+// to the storage provider under `storageKey`; this row records size, the
+// per-model counts, and lifecycle so backups are browsable and restorable.
+// =========================================================
+
+enum BackupStatus {
+  PENDING
+  READY
+  FAILED
+  RESTORED
+}
+
+model WorkspaceBackup {
+  id       String       @id @default(cuid())
+  tenantId String
+  status   BackupStatus @default(PENDING)
+
+  /// Storage handle for the archive (opaque; via src/server/storage).
+  storageKey String? @db.VarChar(500)
+  sizeBytes  BigInt  @default(0)
+  /// Per-model row counts included in the archive.
+  counts     Json?
+  note       String? @db.VarChar(500)
+  error      String? @db.VarChar(500)
+
+  createdById String?
+  createdAt   DateTime  @default(now())
+  restoredAt  DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@index([status])
+}
+
+// =========================================================
+// PLATFORM SETTINGS (Module 2 — Super Admin)
+//
+// Global key/value configuration owned by super admins: feature flags,
+// maintenance mode, default trial length, plan pricing overrides. Not
+// tenant-scoped.
+// =========================================================
+
+model PlatformSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique @db.VarChar(150)
+  value       Json
+  description String?  @db.VarChar(500)
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+}
+
+// =========================================================
+// PLATFORM CONTENT (Module 2 — Website CMS for the marketing site)
+//
+// Editable content blocks for the public marketing site (hero copy,
+// announcements, FAQ, testimonials). Keyed by slug; `body` is structured
+// JSON so a block's shape can vary by type without a migration.
+// =========================================================
+
+enum PlatformContentStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model PlatformContent {
+  id       String                @id @default(cuid())
+  key      String                @unique @db.VarChar(150)
+  title    String?               @db.VarChar(300)
+  type     String                @default("block") @db.VarChar(60)
+  body     Json
+  status   PlatformContentStatus @default(DRAFT)
+  sortOrder Int                  @default(0)
+
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  @@index([type, status])
+}
+
+// =========================================================
+// PLATFORM ANNOUNCEMENT (Module 2 — Super Admin notifications)
+//
+// A super-admin broadcast. Publishing fans out Notification rows
+// (userId NULL) to the targeted tenants; this row is the source record so
+// an announcement can be edited, re-sent, or expired.
+// =========================================================
+
+enum AnnouncementAudience {
+  ALL
+  ACTIVE
+  TRIAL
+  PAID
+}
+
+model PlatformAnnouncement {
+  id       String               @id @default(cuid())
+  title    String               @db.VarChar(300)
+  body     String               @db.Text
+  level    NotificationLevel    @default(INFO)
+  audience AnnouncementAudience @default(ALL)
+
+  publishedAt DateTime?
+  expiresAt   DateTime?
+  /// How many Notification rows the last publish fanned out to.
+  deliveredCount Int @default(0)
+
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([publishedAt])
+}
+
+// =========================================================
+// REVIEW HUB (Rv*) — Google review QR + social links + all-in-one QR
+// Additive module. Every table is tenant-scoped; public pages resolve the
+// tenant from the token's own row, never from client input.
+// =========================================================
+
+model RvBusiness {
+  id       String @id @default(uuid()) @db.VarChar(36)
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  name        String  @db.VarChar(160)
+  category    String? @db.VarChar(120)
+  description String? @db.Text
+  address     String? @db.VarChar(300)
+  website     String? @db.VarChar(500)
+  phone       String? @db.VarChar(40)
+  /// https URL or base64 data URI.
+  logoUrl     String? @db.MediumText
+  /// string[]
+  services    Json?
+  defaultLanguage String @default("en") @db.VarChar(8)
+  googleReviewUrl String? @db.Text
+  /// Array of { platform, url }
+  socialLinks Json?
+  status      String  @default("active") @db.VarChar(20)
+  /// Credential for /rv/<publicToken>
+  publicToken String  @unique @db.VarChar(40)
+
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  campaigns  RvCampaign[]
+  qrCodes    RvQrCode[]
+  allInOnes  RvAllInOneQr[]
+  approvals  RvApproval[]
+  events     RvEvent[]
+  aiRequests RvAiRequest[]
+
+  @@index([tenantId, deletedAt])
+  @@index([tenantId, status])
+}
+
+/// Groups review QR codes. Phase 1 only stores it; the dashboard comes later.
+model RvCampaign {
+  id         String     @id @default(uuid()) @db.VarChar(36)
+  tenantId   String
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  businessId String     @db.VarChar(36)
+  business   RvBusiness @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  name        String  @db.VarChar(160)
+  description String? @db.Text
+  status      String  @default("active") @db.VarChar(20)
+
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  qrCodes RvQrCode[]
+
+  @@index([tenantId, deletedAt])
+  @@index([businessId])
+}
+
+/// Review-only QR -> /rv/<token>
+model RvQrCode {
+  id         String     @id @default(uuid()) @db.VarChar(36)
+  tenantId   String
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  businessId String     @db.VarChar(36)
+  business   RvBusiness @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  campaignId String?    @db.VarChar(36)
+  campaign   RvCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  label     String  @db.VarChar(160)
+  /// reception, billing, thank_you, whatsapp, website, invoice, other
+  placement String? @db.VarChar(60)
+  token     String  @unique @db.VarChar(40)
+  fgColor   String  @default("#0f172a") @db.VarChar(9)
+  bgColor   String  @default("#ffffff") @db.VarChar(9)
+  includeLogo Boolean @default(false)
+  status    String  @default("active") @db.VarChar(20)
+
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([tenantId, deletedAt])
+  @@index([businessId])
+  @@index([campaignId])
+}
+
+/// All-in-one QR -> /l/<token>
+model RvAllInOneQr {
+  id         String     @id @default(uuid()) @db.VarChar(36)
+  tenantId   String
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  businessId String     @db.VarChar(36)
+  business   RvBusiness @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  label       String  @db.VarChar(160)
+  token       String  @unique @db.VarChar(40)
+  /// Booking is reserved: the column exists but Phase 1 never shows it.
+  showBooking Boolean @default(false)
+  showReview  Boolean @default(true)
+  showSocial  Boolean @default(true)
+  fgColor     String  @default("#0f172a") @db.VarChar(9)
+  bgColor     String  @default("#ffffff") @db.VarChar(9)
+  includeLogo Boolean @default(false)
+  scanCount   Int     @default(0)
+  lastScanAt  DateTime?
+  status      String  @default("active") @db.VarChar(20)
+
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([tenantId, deletedAt])
+  @@index([businessId])
+}
+
+/// The customer's explicit "this is my own review" confirmation.
+model RvApproval {
+  id         String     @id @default(uuid()) @db.VarChar(36)
+  tenantId   String
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  businessId String     @db.VarChar(36)
+  business   RvBusiness @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  campaignId String?    @db.VarChar(36)
+  qrCodeId   String?    @db.VarChar(36)
+
+  visitorId   String   @db.VarChar(64)
+  rating      Int
+  language    String   @db.VarChar(8)
+  feedbackText String? @db.Text
+  finalText   String   @db.Text
+  edited      Boolean  @default(false)
+  consentAt   DateTime @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId, businessId, createdAt])
+}
+
+model RvEvent {
+  id         String     @id @default(uuid()) @db.VarChar(36)
+  tenantId   String
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  businessId String     @db.VarChar(36)
+  business   RvBusiness @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  campaignId String?    @db.VarChar(36)
+  qrCodeId   String?    @db.VarChar(36)
+
+  visitorId String  @db.VarChar(64)
+  eventType String  @db.VarChar(40)
+  language  String? @db.VarChar(8)
+  rating    Int?
+  platform  String? @db.VarChar(30)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId, businessId, createdAt])
+  @@index([tenantId, eventType, createdAt])
+  @@index([qrCodeId, eventType])
+  @@index([visitorId, qrCodeId, eventType, createdAt])
+}
+
+/// Drives the daily AI cap and cost tracking.
+model RvAiRequest {
+  id         String     @id @default(uuid()) @db.VarChar(36)
+  tenantId   String
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  businessId String     @db.VarChar(36)
+  business   RvBusiness @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  qrCodeId   String?    @db.VarChar(36)
+
+  /// generate | translate | shorten | expand
+  kind        String  @db.VarChar(20)
+  language    String  @db.VarChar(8)
+  rating      Int?
+  inputChars  Int     @default(0)
+  outputCount Int     @default(0)
+  /// inputTokens + outputTokens, as reported by the provider.
+  tokensUsed  Int     @default(0)
+  /// Actual provider usage (Anthropic usage.input_tokens incl. cache, usage.output_tokens).
+  inputTokens  Int     @default(0)
+  outputTokens Int     @default(0)
+  model        String? @db.VarChar(80)
+  success     Boolean @default(true)
+  error       String? @db.VarChar(300)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([businessId, createdAt])
+  @@index([tenantId, createdAt])
 }

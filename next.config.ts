@@ -39,10 +39,27 @@ const nextConfig: NextConfig = {
          * X-Frame-Options as invalid and fall back to blocking the frame. One
          * rule per response keeps the outcome deterministic.
          */
-        source: "/((?!template-preview).*)",
+        source: "/((?!template-preview|rv/).*)",
         headers: [...baseSecurityHeaders, { key: "X-Frame-Options", value: "DENY" }],
       },
       {
+        /**
+         * Public review journey (/rv/<token>). Same defaults as everywhere
+         * else, except the microphone is allowed for this origin only so the
+         * customer can dictate their feedback. A single rule per response:
+         * the catch-all above excludes /rv/ for the same duplicate-header
+         * reason described there.
+         */
+        source: "/rv/:path*",
+        headers: [
+          ...baseSecurityHeaders.map((h) =>
+            h.key === "Permissions-Policy"
+              ? { key: h.key, value: "camera=(), microphone=(self), geolocation=(), interest-cohort=()" }
+              : h,
+          ),
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },      {
         /**
          * Template previews are rendered inside an iframe by the website
          * gallery at /dashboard/website, so they cannot be DENY. SAMEORIGIN

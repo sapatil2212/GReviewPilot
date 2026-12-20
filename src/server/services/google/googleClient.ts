@@ -27,6 +27,7 @@ const ACCOUNT_MGMT_URL = "https://mybusinessaccountmanagement.googleapis.com/v1"
 const BUSINESS_INFO_URL =
   "https://mybusinessbusinessinformation.googleapis.com/v1";
 const LEGACY_MY_BUSINESS_URL = "https://mybusiness.googleapis.com/v4";
+const PERFORMANCE_URL = "https://businessprofileperformance.googleapis.com/v1";
 
 const TOKEN_REFRESH_MARGIN_MS = 60 * 1000;
 
@@ -413,4 +414,109 @@ export class GoogleBusinessClient implements GoogleApiClient {
     } while (pageToken);
     return out;
   }
+
+  /**
+   * Publish (or overwrite) the owner reply on a Google review.
+   *
+   * `reviewResourceName` is the full `accounts/{a}/locations/{l}/reviews/{r}`
+   * string, which is exactly what `Review.googleReviewName` stores.
+   *
+   * Google models this as an upsert on a singleton subresource: there is one
+   * reply per review, PUT replaces whatever is there, and the reply carries no
+   * identifier of its own. That is why the local append-only reply history
+   * collapses to a single value here — only the newest active local reply is
+   * ever pushed.
+   *
+   * Content-Type must be set explicitly; the gateway only defaults `Accept`,
+   * and v4 rejects a JSON body sent without it.
+   */
+  async updateReviewReply(
+    reviewResourceName: string,
+    comment: string,
+  ): Promise<{ comment?: string; updateTime?: string }> {
+    return this.request<{ comment?: string; updateTime?: string }>(
+      `${LEGACY_MY_BUSINESS_URL}/${reviewResourceName}/reply`,
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        // The gateway drops a non-string body, so serialize here.
+        body: JSON.stringify({ comment }),
+      },
+    );
+  }
+
+  /**
+   * Remove the owner reply from a Google review.
+   *
+   * Returns 200 with an empty body on success. A review that has no reply
+   * answers 404, which the caller should treat as already-absent rather than
+   * as an error.
+   */
+  async deleteReviewReply(reviewResourceName: string): Promise<void> {
+    await this.request<unknown>(
+      `${LEGACY_MY_BUSINESS_URL}/${reviewResourceName}/reply`,
+      { method: "DELETE" },
+    );
+  }
+
+  /**
+   * Business Profile Performance daily metrics for one location.
+   *
+   * Calls locations:fetchMultiDailyMetricsTimeSeries, which returns one time
+   * series per requested metric in a single call. The location is addressed by
+   * its bare id ("locations/{id}"), not the account-scoped resource name.
+   *
+   * `value` comes back as a stringified int64 and is omitted on zero days, so
+   * a missing day is a real zero. Returns a flat list the caller can persist.
+   */
+  async fetchDailyMetrics(
+    locationId: string,
+    metrics: string[],
+    start: { year: number; month: number; day: number },
+    end: { year: number; month: number; day: number },
+  ): Promise<Array<{ metric: string; date: Date; value: number }>> {
+    const url = new URL(
+      `${PERFORMANCE_URL}/locations/${locationId}:fetchMultiDailyMetricsTimeSeries`,
+    );
+    for (const m of metrics) url.searchParams.append("dailyMetrics", m);
+    url.searchParams.set("dailyRange.startDate.year", String(start.year));
+    url.searchParams.set("dailyRange.startDate.month", String(start.month));
+    url.searchParams.set("dailyRange.startDate.day", String(start.day));
+    url.searchParams.set("dailyRange.endDate.year", String(end.year));
+    url.searchParams.set("dailyRange.endDate.month", String(end.month));
+    url.searchParams.set("dailyRange.endDate.day", String(end.day));
+
+    const res = await this.request<MultiDailyMetricsResponse>(url.toString());
+
+    const out: Array<{ metric: string; date: Date; value: number }> = [];
+    for (const multi of res.multiDailyMetricTimeSeries ?? []) {
+      for (const series of multi.dailyMetricTimeSeries ?? []) {
+        const metric = series.dailyMetric;
+        if (!metric) continue;
+        for (const dv of series.timeSeries?.datedValues ?? []) {
+          if (!dv.date?.year || !dv.date.month || !dv.date.day) continue;
+          // UTC midnight — the @db.Date column stores date only.
+          const date = new Date(
+            Date.UTC(dv.date.year, dv.date.month - 1, dv.date.day),
+          );
+          out.push({ metric, date, value: Number(dv.value ?? 0) || 0 });
+        }
+      }
+    }
+    return out;
+  }
+}
+
+interface MultiDailyMetricsResponse {
+  multiDailyMetricTimeSeries?: Array<{
+    dailyMetricTimeSeries?: Array<{
+      dailyMetric?: string;
+      timeSeries?: {
+        datedValues?: Array<{
+          date?: { year?: number; month?: number; day?: number };
+          value?: string;
+        }>;
+      };
+    }>;
+  }>;
 }

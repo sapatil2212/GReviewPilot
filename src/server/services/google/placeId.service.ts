@@ -100,7 +100,7 @@ export function extractPlaceId(input: string): string | null {
 /**
  * Expand short URLs (e.g. maps.app.goo.gl or goo.gl/maps) by following HTTP redirects.
  */
-async function expandShortUrl(input: string): Promise<string> {
+export async function expandShortUrl(input: string): Promise<string> {
   const trimmed = input.trim();
   if (
     trimmed.includes("maps.app.goo.gl") ||

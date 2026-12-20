@@ -14,6 +14,7 @@ import { locationRepository } from "@/server/repositories/location.repository";
 import { qrRepository } from "@/server/repositories/qr.repository";
 import { tenantRepository } from "@/server/repositories/tenant.repository";
 import { buildGoogleReviewUrl } from "@/server/services/reviewGenerator.service";
+import { resolveGoogleReviewTarget } from "@/server/services/google/reviewLink.service";
 import { extractRequestContext } from "@/server/middleware/requestContext";
 import { env } from "@/server/utils/env";
 import {
@@ -57,9 +58,39 @@ function normalizeUrl(url: string): string {
   return `https://${trimmed}`;
 }
 
+/**
+ * The custom-target columns a resolved GOOGLE_REVIEW QR writes. Kept
+ * together so `create` and `update` persist exactly the same set and a
+ * re-point can't leave half the old business behind.
+ */
+interface CustomReviewTarget {
+  customBusinessName: string | null;
+  customCategory: string | null;
+  customCity: string | null;
+  customPlaceId: string | null;
+  customReviewUrl: string;
+}
+
+interface ResolvedQrTarget {
+  targetUrl: string;
+  custom: CustomReviewTarget | null;
+}
+
 export const qrCodeService = {
   publicUrlFor(shortCode: string): string {
     return `${env.APP_URL}/q/${shortCode}`;
+  },
+
+  /**
+   * The AI review funnel for a QR pointed at an unconnected business.
+   *
+   * Keyed on the short code rather than a slug: there is no Location (and
+   * therefore no slug) behind a custom target, and the short code is
+   * already unique, already printed on the QR, and already the thing the
+   * scan was logged against.
+   */
+  customFunnelUrlFor(shortCode: string): string {
+    return `${env.APP_URL}/qr/${shortCode}`;
   },
 
   async list(ctx: AuthContext, req: Request, filter: ListQrQuery) {
@@ -110,59 +141,98 @@ export const qrCodeService = {
   },
 
   /**
-   * Resolve the final target URL for a QR based on its type + inputs.
+   * Resolve where a QR should point, given its type + inputs.
+   *
+   * `shortCode` is needed up front because a custom Google-review target
+   * sends scans to our own funnel at /qr/{shortCode} rather than straight
+   * to Google.
    */
-  async resolveTargetUrl(
+  async resolveTarget(
     ctx: AuthContext,
     input: CreateQrInput,
-  ): Promise<string> {
+    shortCode: string,
+  ): Promise<ResolvedQrTarget> {
     switch (input.type) {
       case QrType.GOOGLE_REVIEW: {
+        if (input.reviewTarget === "CUSTOM") {
+          const place = await resolveGoogleReviewTarget(
+            input.customReviewLink!,
+            "customReviewLink",
+          );
+          return {
+            // Scans open our AI funnel, which drafts the review and then
+            // hands the customer off to the business's Google review page.
+            targetUrl: this.customFunnelUrlFor(shortCode),
+            custom: {
+              // Trust what the user typed over Google's display name — they
+              // know which branch they're printing for. Google's name is the
+              // fallback when the field was left blank.
+              customBusinessName: input.customBusinessName ?? place.name ?? null,
+              customCategory: input.customCategory ?? place.category ?? null,
+              customCity: input.customCity ?? place.city ?? null,
+              customPlaceId: place.placeId,
+              customReviewUrl: place.reviewUrl,
+            },
+          };
+        }
+
         const loc = await locationRepository.findByIdForTenant(
           input.locationId!,
           ctx.tenantId,
         );
         if (!loc) throw new ValidationError("Location not found");
         if (loc.googlePlaceId) {
-          return buildGoogleReviewUrl(loc.googlePlaceId);
+          return { targetUrl: buildGoogleReviewUrl(loc.googlePlaceId), custom: null };
         }
         // Fall back to our review funnel URL when no Place ID yet.
         const tenant = await tenantRepository.findById(ctx.tenantId);
-        return `${env.APP_URL}/review/${tenant?.slug}/${loc.slug}`;
+        return {
+          targetUrl: `${env.APP_URL}/review/${tenant?.slug}/${loc.slug}`,
+          custom: null,
+        };
       }
       case QrType.WHATSAPP: {
         const text = input.whatsappMessage
           ? `?text=${encodeURIComponent(input.whatsappMessage)}`
           : "";
-        return `https://wa.me/${input.whatsappNumber}${text}`;
+        return {
+          targetUrl: `https://wa.me/${input.whatsappNumber}${text}`,
+          custom: null,
+        };
       }
       default:
-        return normalizeUrl(input.targetUrl!);
+        return { targetUrl: normalizeUrl(input.targetUrl!), custom: null };
     }
   },
 
   async create(ctx: AuthContext, input: CreateQrInput, req: Request) {
-    if (input.locationId) {
+    // A custom Google-review target is deliberately location-less, so drop
+    // any stale locationId the client may still be holding.
+    const isCustomReview =
+      input.type === QrType.GOOGLE_REVIEW && input.reviewTarget === "CUSTOM";
+    const locationId = isCustomReview ? undefined : input.locationId;
+
+    if (locationId) {
       const loc = await locationRepository.findByIdForTenant(
-        input.locationId,
+        locationId,
         ctx.tenantId,
       );
       if (!loc) throw new ValidationError("Location not found");
     }
-    const targetUrl = await this.resolveTargetUrl(ctx, input);
+    // Short code first: a custom target's URL embeds it.
     const shortCode = await uniqueShortCode();
+    const resolved = await this.resolveTarget(ctx, input, shortCode);
 
     const qr = await qrRepository.create({
       tenant: { connect: { id: ctx.tenantId } },
-      ...(input.locationId
-        ? { location: { connect: { id: input.locationId } } }
-        : {}),
+      ...(locationId ? { location: { connect: { id: locationId } } } : {}),
       type: input.type,
       label: input.label,
-      targetUrl,
+      targetUrl: resolved.targetUrl,
       shortCode,
       darkColor: input.darkColor ?? null,
       lightColor: input.lightColor ?? null,
+      ...(resolved.custom ?? {}),
       createdBy: { connect: { id: ctx.userId } },
     });
 
@@ -176,6 +246,70 @@ export const qrCodeService = {
     });
 
     return { ...qr, publicUrl: this.publicUrlFor(qr.shortCode) };
+  },
+
+  /**
+   * Custom-target columns to write on update.
+   *
+   * The whole point of a dynamic QR is that a printed code can be
+   * re-pointed, so a new link is re-resolved from scratch here — Place ID
+   * and enrichment included — rather than patched field by field. Name,
+   * category and city can also be corrected on their own without touching
+   * the link.
+   */
+  async resolveCustomUpdate(
+    existing: {
+      type: QrType;
+      shortCode: string;
+      locationId: string | null;
+      customReviewUrl: string | null;
+    },
+    input: UpdateQrInput,
+  ): Promise<Prisma.QrCodeUpdateInput> {
+    if (existing.type !== QrType.GOOGLE_REVIEW) return {};
+
+    const touchesCustom =
+      input.customReviewLink !== undefined ||
+      input.customBusinessName !== undefined ||
+      input.customCategory !== undefined ||
+      input.customCity !== undefined;
+    if (!touchesCustom) return {};
+
+    if (input.customReviewLink === undefined) {
+      // Metadata-only edit. Refuse it on a location-backed QR, where these
+      // columns are meaningless and would just be dead data.
+      if (!existing.customReviewUrl) {
+        throw new ValidationError(
+          "This QR points at one of your locations. Paste a Google review link to re-point it at another business.",
+          { fields: { customReviewLink: "Required to re-point this QR" } },
+        );
+      }
+      return {
+        ...(input.customBusinessName !== undefined
+          ? { customBusinessName: input.customBusinessName }
+          : {}),
+        ...(input.customCategory !== undefined
+          ? { customCategory: input.customCategory }
+          : {}),
+        ...(input.customCity !== undefined ? { customCity: input.customCity } : {}),
+      };
+    }
+
+    const place = await resolveGoogleReviewTarget(
+      input.customReviewLink,
+      "customReviewLink",
+    );
+    return {
+      // Re-pointing a location-backed QR at an outside business: detach the
+      // location so the two targets can never disagree.
+      ...(existing.locationId ? { location: { disconnect: true } } : {}),
+      targetUrl: this.customFunnelUrlFor(existing.shortCode),
+      customBusinessName: input.customBusinessName ?? place.name ?? null,
+      customCategory: input.customCategory ?? place.category ?? null,
+      customCity: input.customCity ?? place.city ?? null,
+      customPlaceId: place.placeId,
+      customReviewUrl: place.reviewUrl,
+    };
   },
 
   async update(ctx: AuthContext, id: string, input: UpdateQrInput, req: Request) {
@@ -203,6 +337,7 @@ export const qrCodeService = {
           ? { location: { disconnect: true } }
           : { location: { connect: { id: input.locationId } } }
         : {}),
+      ...(await this.resolveCustomUpdate(existing, input)),
     };
 
     const updated = await qrRepository.update(id, data);

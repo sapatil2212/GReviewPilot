@@ -334,6 +334,126 @@ export const PERMISSIONS = {
     UserRole.VIEWER,
   ],
 
+  // Notifications — everyone can read and manage their own notification feed.
+  "notification:read": [
+    UserRole.SUPER_ADMIN,
+    UserRole.TENANT_OWNER,
+    UserRole.ADMIN,
+    UserRole.MANAGER,
+    UserRole.STAFF,
+    UserRole.VIEWER,
+  ],
+  "notification:manage": [
+    UserRole.SUPER_ADMIN,
+    UserRole.TENANT_OWNER,
+    UserRole.ADMIN,
+    UserRole.MANAGER,
+    UserRole.STAFF,
+    UserRole.VIEWER,
+  ],
+
+  // Reports
+  "report:read": [
+    UserRole.SUPER_ADMIN,
+    UserRole.TENANT_OWNER,
+    UserRole.ADMIN,
+    UserRole.MANAGER,
+    UserRole.STAFF,
+    UserRole.VIEWER,
+  ],
+  "report:generate": [
+    UserRole.SUPER_ADMIN,
+    UserRole.TENANT_OWNER,
+    UserRole.ADMIN,
+    UserRole.MANAGER,
+  ],
+
+  // Review campaigns
+  "campaign:read": [
+    UserRole.SUPER_ADMIN,
+    UserRole.TENANT_OWNER,
+    UserRole.ADMIN,
+    UserRole.MANAGER,
+    UserRole.STAFF,
+    UserRole.VIEWER,
+  ],
+  "campaign:manage": [
+    UserRole.SUPER_ADMIN,
+    UserRole.TENANT_OWNER,
+    UserRole.ADMIN,
+    UserRole.MANAGER,
+  ],
+
+  // Lead management (extends site:lead:read for write actions)
+  "lead:manage": [
+    UserRole.SUPER_ADMIN,
+    UserRole.TENANT_OWNER,
+    UserRole.ADMIN,
+    UserRole.MANAGER,
+    UserRole.STAFF,
+  ],
+
+  // Subscription / plan (self-serve plan changes for the workspace owner)
+  "subscription:read": [
+    UserRole.SUPER_ADMIN,
+    UserRole.TENANT_OWNER,
+    UserRole.ADMIN,
+    UserRole.MANAGER,
+    UserRole.STAFF,
+    UserRole.VIEWER,
+  ],
+  "subscription:manage": [UserRole.SUPER_ADMIN, UserRole.TENANT_OWNER],
+
+  // Advanced AI insights (health score, competitor, website audit, coach, etc.)
+  "ai:insights:read": [
+    UserRole.SUPER_ADMIN,
+    UserRole.TENANT_OWNER,
+    UserRole.ADMIN,
+    UserRole.MANAGER,
+    UserRole.STAFF,
+    UserRole.VIEWER,
+  ],
+  "ai:insights:generate": [
+    UserRole.SUPER_ADMIN,
+    UserRole.TENANT_OWNER,
+    UserRole.ADMIN,
+    UserRole.MANAGER,
+  ],
+  "ai:content:generate": [
+    UserRole.SUPER_ADMIN,
+    UserRole.TENANT_OWNER,
+    UserRole.ADMIN,
+    UserRole.MANAGER,
+    UserRole.STAFF,
+  ],
+  "competitor:manage": [
+    UserRole.SUPER_ADMIN,
+    UserRole.TENANT_OWNER,
+    UserRole.ADMIN,
+    UserRole.MANAGER,
+  ],
+
+  // Support tickets (tenant side)
+  "support:read": [
+    UserRole.SUPER_ADMIN,
+    UserRole.TENANT_OWNER,
+    UserRole.ADMIN,
+    UserRole.MANAGER,
+    UserRole.STAFF,
+    UserRole.VIEWER,
+  ],
+  "support:manage": [
+    UserRole.SUPER_ADMIN,
+    UserRole.TENANT_OWNER,
+    UserRole.ADMIN,
+    UserRole.MANAGER,
+  ],
+
+  // Backup & restore
+  "backup:read": [UserRole.SUPER_ADMIN, UserRole.TENANT_OWNER, UserRole.ADMIN],
+  "backup:manage": [UserRole.SUPER_ADMIN, UserRole.TENANT_OWNER],
+  "backup:restore": [UserRole.SUPER_ADMIN, UserRole.TENANT_OWNER],
+
   // Website builder — sites and pages
   "site:read": [
     UserRole.SUPER_ADMIN,

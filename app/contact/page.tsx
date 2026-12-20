@@ -15,9 +15,10 @@ import { SiteFooter } from "@/components/site/footer";
 // response", "4 hrs sales SLA", "99.95% uptime last quarter", "4.9 / 5
 // support CSAT"). Replaced with what we can state plainly about how support
 // works. Reinstate measured figures only once they are actually measured.
+// "Live chat" was removed: there is no chat widget or provider in the codebase.
 const stats = [
   { value: "Email", label: "Support channel" },
-  { value: "Live chat", label: "During business hours" },
+  { value: "Phone", label: "During business hours" },
   { value: "Mon–Fri", label: "Support days" },
   { value: "IST", label: "Team timezone" },
 ];
@@ -25,6 +26,51 @@ const stats = [
 export default function ContactPage() {
   const [sent, setSent] = useState(false);
   const [topic, setTopic] = useState("sales");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  /**
+   * Only flips to the confirmation state once the server has accepted the
+   * message. Previously this form set `sent` unconditionally and dropped the
+   * enquiry, telling the visitor a human would reply when nobody had received
+   * anything.
+   */
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setSending(true);
+    const form = new FormData(e.currentTarget);
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic,
+          name: String(form.get("name") ?? ""),
+          email: String(form.get("email") ?? ""),
+          company: String(form.get("company") ?? ""),
+          locations: String(form.get("locations") ?? ""),
+          message: String(form.get("message") ?? ""),
+          __hp: String(form.get("__hp") ?? ""),
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(
+          json?.error?.message ??
+            "We could not send that just now. Please email contact.greviewpilot@gmail.com directly.",
+        );
+        return;
+      }
+      setSent(true);
+    } catch {
+      setError(
+        "We could not reach the server. Please email contact.greviewpilot@gmail.com directly.",
+      );
+    } finally {
+      setSending(false);
+    }
+  }
 
   return (
     <div className="relative overflow-x-clip bg-background text-foreground">
@@ -53,7 +99,7 @@ export default function ContactPage() {
         {/* Form + sidebar */}
         <section className="mx-auto mt-20 grid max-w-6xl gap-8 px-6 lg:grid-cols-[1.4fr_1fr]">
           <form
-            onSubmit={(e) => { e.preventDefault(); setSent(true); }}
+            onSubmit={handleSubmit}
             className="rounded-3xl border border-border bg-card p-8 shadow-elevated"
           >
             <h2 className="text-2xl font-bold tracking-tight">Send us a message</h2>
@@ -94,12 +140,12 @@ export default function ContactPage() {
                     ))}
                   </div>
                 </div>
-                <label className="text-sm"><span className="font-medium">Full name</span><input required type="text" placeholder="Jane Doe" className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring" /></label>
-                <label className="text-sm"><span className="font-medium">Work email</span><input required type="email" placeholder="you@company.com" className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring" /></label>
-                <label className="text-sm"><span className="font-medium">Company</span><input type="text" placeholder="Acme Coffee Co." className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring" /></label>
+                <label className="text-sm"><span className="font-medium">Full name</span><input name="name" required type="text" placeholder="Jane Doe" className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring" /></label>
+                <label className="text-sm"><span className="font-medium">Work email</span><input name="email" required type="email" placeholder="you@company.com" className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring" /></label>
+                <label className="text-sm"><span className="font-medium">Company</span><input name="company" type="text" placeholder="Acme Coffee Co." className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring" /></label>
                 <label className="text-sm">
                   <span className="font-medium">Locations</span>
-                  <select className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring">
+                  <select name="locations" className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring">
                     <option>1 location</option>
                     <option>2–5 locations</option>
                     <option>6–20 locations</option>
@@ -109,15 +155,31 @@ export default function ContactPage() {
                 </label>
                 <label className="text-sm md:col-span-2">
                   <span className="font-medium">How can we help?</span>
-                  <textarea required rows={5} placeholder="Tell us a bit about your business and what you're trying to solve…" className="mt-1 w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring" />
+                  <textarea name="message" required rows={5} minLength={10} placeholder="Tell us a bit about your business and what you're trying to solve…" className="mt-1 w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring" />
                 </label>
+                {/* Honeypot: positioned off-screen rather than display:none, which
+                    some bots detect. aria-hidden + tabIndex keep it away from
+                    screen readers and keyboard navigation. */}
+                <input
+                  name="__hp"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="absolute left-[-9999px] h-0 w-0 opacity-0"
+                />
+                {error && (
+                  <p role="alert" className="md:col-span-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                    {error}
+                  </p>
+                )}
                 <div className="flex items-center justify-between md:col-span-2">
                   <p className="text-xs text-muted-foreground">
                     We&apos;ll never share your details. Read our{" "}
                     <Link className="underline underline-offset-2" href="/privacy">privacy policy</Link>.
                   </p>
-                  <button type="submit" className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-lg bg-foreground px-5 py-2.5 text-sm font-semibold text-background transition hover:-translate-y-0.5">
-                    Send message
+                  <button type="submit" disabled={sending} className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-lg bg-foreground px-5 py-2.5 text-sm font-semibold text-background transition hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-60">
+                    {sending ? "Sending…" : "Send message"}
                     <Send className="h-4 w-4" />
                     <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
                   </button>
@@ -127,11 +189,15 @@ export default function ContactPage() {
           </form>
 
           <aside className="space-y-6">
+            {/* Was a "Live chat" card with an "Open live chat" button that had
+                no handler and no chat provider behind it anywhere in the
+                codebase. Replaced with the channels that actually work, rather
+                than leaving a control that does nothing when clicked. */}
             <div className="ring-gradient rounded-3xl bg-card p-6 shadow-elevated">
-              <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-primary"><MessageSquare className="h-4 w-4" /> Live chat</div>
+              <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-primary"><MessageSquare className="h-4 w-4" /> Talk to us</div>
               <h3 className="mt-2 text-xl font-bold tracking-tight">Prefer to talk right now?</h3>
-              <p className="mt-2 text-sm text-muted-foreground">Chat with the team during business hours — no bots, no queues.</p>
-              <button className="mt-4 inline-flex items-center gap-2 rounded-lg bg-foreground px-4 py-2 text-sm font-semibold text-background"><MessageSquare className="h-4 w-4" /> Open live chat</button>
+              <p className="mt-2 text-sm text-muted-foreground">Call or email us during business hours, Monday to Friday. A person reads every message.</p>
+              <a href="tel:+919168081355" className="mt-4 inline-flex items-center gap-2 rounded-lg bg-foreground px-4 py-2 text-sm font-semibold text-background transition hover:-translate-y-0.5"><Phone className="h-4 w-4" /> +91 9168 08 1355</a>
             </div>
             <div className="rounded-3xl border border-border bg-card p-6 shadow-soft">
               <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-primary"><Phone className="h-4 w-4" /> Call sales</div>

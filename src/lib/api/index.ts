@@ -708,6 +708,15 @@ export interface PrivateFeedbackDto {
   internalNote: string | null;
   createdAt: string;
   location: { id: string; name: string; slug: string; city: string } | null;
+  /**
+   * Present instead of `location` when the funnel was reached through a QR
+   * pointed at a business that isn't one of the tenant's locations.
+   */
+  sourceQrCode: {
+    id: string;
+    label: string;
+    customBusinessName: string | null;
+  } | null;
 }
 
 // ------------------------------------------------------------------
@@ -828,7 +837,9 @@ export const googleApi = {
     apiFetch<SyncRunDto>("/api/private/google/sync/locations", {
       method: "POST",
     }).then((r) => r.data),
-  enqueueSync: (kind: "ACCOUNTS" | "LOCATIONS" | "REVIEWS" | "FULL" = "LOCATIONS") =>
+  enqueueSync: (
+    kind: "ACCOUNTS" | "LOCATIONS" | "REVIEWS" | "PERFORMANCE" | "FULL" = "LOCATIONS",
+  ) =>
     apiFetch<{ job: SyncRunDto; created: boolean; message: string }>(
       "/api/private/google/sync",
       { method: "POST", body: JSON.stringify({ kind }) },
@@ -1027,11 +1038,45 @@ export interface QrAnalyticsSummaryDto {
   series: Array<{ bucket: string; scans: number; unique: number }>;
 }
 
+export interface PerformanceAnalyticsDto {
+  connected: boolean;
+  dataThrough: string | null;
+  periodDays: number;
+  totals: {
+    profileViews: number;
+    calls: number;
+    websiteClicks: number;
+    directionRequests: number;
+    conversations: number;
+    bookings: number;
+  };
+  deltas: {
+    profileViews: number;
+    calls: number;
+    websiteClicks: number;
+    directionRequests: number;
+  };
+  series: Array<{
+    bucket: string;
+    impressions: number;
+    calls: number;
+    websiteClicks: number;
+    directions: number;
+  }>;
+}
+
 export const analyticsApi = {
   overview: (period = 30) =>
     apiFetch<AnalyticsOverviewDto>(
       `/api/private/analytics/overview?period=${period}`,
     ).then((r) => r.data),
+  performance: (period = 30, locationId?: string) => {
+    const q = new URLSearchParams({ period: String(period) });
+    if (locationId) q.set("locationId", locationId);
+    return apiFetch<PerformanceAnalyticsDto>(
+      `/api/private/analytics/performance?${q.toString()}`,
+    ).then((r) => r.data);
+  },
   reviews: (period = 30, locationId?: string) => {
     const q = new URLSearchParams({ period: String(period) });
     if (locationId) q.set("locationId", locationId);
@@ -1073,6 +1118,17 @@ export interface QrCodeDto {
   createdAt: string;
   publicUrl: string;
   location: { id: string; name: string; slug: string; city: string } | null;
+
+  /**
+   * Set instead of `location` when a GOOGLE_REVIEW QR targets a business
+   * that isn't in this workspace. `customReviewUrl` is where the AI funnel
+   * finally sends the customer.
+   */
+  customBusinessName: string | null;
+  customCategory: string | null;
+  customCity: string | null;
+  customPlaceId: string | null;
+  customReviewUrl: string | null;
 }
 
 export interface QrAnalyticsDto {

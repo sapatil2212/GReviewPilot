@@ -15,9 +15,11 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, Mail, Send, Server, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Field, Input } from "@/components/dashboard/field";
 import { settingsApi, type EmailSettingsDto } from "@/lib/api/settings";
+import { twoFactorApi, type TwoFactorStatus } from "@/lib/api/twoFactor";
 import { ApiClientError, apiFetch } from "@/lib/fetcher";
 
 export default function SettingsPage() {
@@ -61,6 +63,7 @@ export default function SettingsPage() {
         <div className="max-w-2xl space-y-6">
           <LeadRecipients settings={settings} onSaved={setSettings} />
           <SmtpConnection settings={settings} onSaved={setSettings} />
+          <TwoFactorSection />
           <DangerZone />
         </div>
       )}
@@ -424,6 +427,139 @@ function DangerZone() {
             </div>
           </div>
         </div>
+      )}
+    </section>
+  );
+}
+
+// =====================================================================
+// Two-factor authentication (TOTP)
+// =====================================================================
+
+function TwoFactorSection() {
+  const [status, setStatus] = useState<TwoFactorStatus | null>(null);
+  const [setup, setSetup] = useState<{ secret: string; qr: string } | null>(null);
+  const [code, setCode] = useState("");
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    twoFactorApi.status().then(setStatus).catch(() => setStatus({ enabled: false, verifiedAt: null }));
+  }, []);
+
+  async function begin() {
+    setBusy(true);
+    try {
+      const s = await twoFactorApi.setup();
+      setSetup({ secret: s.secret, qr: s.qr });
+      setRecoveryCodes(null);
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : "Could not start setup");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirm() {
+    setBusy(true);
+    try {
+      const { recoveryCodes } = await twoFactorApi.confirm(code.trim());
+      setRecoveryCodes(recoveryCodes);
+      setSetup(null);
+      setCode("");
+      setStatus(await twoFactorApi.status());
+      toast.success("Two-factor authentication enabled");
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : "Invalid code");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function disable() {
+    const c = prompt("Enter a current authenticator or recovery code to disable 2FA:");
+    if (!c) return;
+    setBusy(true);
+    try {
+      await twoFactorApi.disable(c.trim());
+      setStatus({ enabled: false, verifiedAt: null });
+      setRecoveryCodes(null);
+      toast.success("Two-factor disabled");
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : "Could not disable");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function regenerate() {
+    const c = prompt("Enter a current authenticator code to regenerate recovery codes:");
+    if (!c) return;
+    setBusy(true);
+    try {
+      const { recoveryCodes } = await twoFactorApi.regenerateRecoveryCodes(c.trim());
+      setRecoveryCodes(recoveryCodes);
+      toast.success("New recovery codes generated");
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : "Could not regenerate");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="rounded-xl border border-slate-200 bg-white p-5">
+      <header className="mb-1 flex items-center gap-2">
+        <ShieldCheck className="h-4 w-4 text-blue-600" />
+        <h2 className="text-sm font-semibold text-slate-900">Two-factor authentication</h2>
+        {status?.enabled && (
+          <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+            <CheckCircle2 className="h-3 w-3" /> Enabled
+          </span>
+        )}
+      </header>
+      <p className="mb-4 text-xs text-slate-500">
+        Add a second step at sign-in using an authenticator app (Google Authenticator, Authy, 1Password).
+      </p>
+
+      {recoveryCodes && (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
+          <p className="mb-2 text-xs font-semibold text-amber-800">Save your recovery codes</p>
+          <p className="mb-2 text-[11px] text-amber-700">Each can be used once if you lose your device. They won&apos;t be shown again.</p>
+          <div className="grid grid-cols-2 gap-1 font-mono text-[12px] text-slate-800">
+            {recoveryCodes.map((c) => <span key={c} className="rounded bg-white px-2 py-1 text-center">{c}</span>)}
+          </div>
+        </div>
+      )}
+
+      {!status ? (
+        <div className="text-xs text-slate-400">Loading…</div>
+      ) : status.enabled ? (
+        <div className="flex flex-wrap gap-2">
+          <button onClick={regenerate} disabled={busy} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">Regenerate recovery codes</button>
+          <button onClick={disable} disabled={busy} className="rounded-lg px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60">Disable 2FA</button>
+        </div>
+      ) : setup ? (
+        <div className="space-y-3">
+          <div className="flex flex-col items-start gap-3 sm:flex-row">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={setup.qr} alt="2FA QR code" className="h-40 w-40 rounded-lg border border-slate-200" />
+            <div className="text-xs text-slate-600">
+              <p className="mb-1">1. Scan the QR with your authenticator app.</p>
+              <p className="mb-2">Or enter this secret manually:</p>
+              <code className="rounded bg-slate-100 px-2 py-1 font-mono text-[11px] break-all">{setup.secret}</code>
+              <p className="mt-3 mb-1">2. Enter the 6-digit code to finish:</p>
+              <div className="flex gap-2">
+                <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" className="w-32" />
+                <button onClick={confirm} disabled={busy} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60">Enable</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <button onClick={begin} disabled={busy} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
+          Enable two-factor
+        </button>
       )}
     </section>
   );

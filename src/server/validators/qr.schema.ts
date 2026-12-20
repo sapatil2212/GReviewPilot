@@ -9,11 +9,53 @@ const hexColor = z
   .string()
   .regex(/^#[0-9a-fA-F]{6}$/, "Color must be a hex code like #0f172a");
 
+/**
+ * Which business a GOOGLE_REVIEW QR points at.
+ *
+ *   LOCATION — one of the tenant's own Locations (requires `locationId`).
+ *   CUSTOM   — any business, identified only by its pasted Google review
+ *              link. Nothing needs to be connected or onboarded first.
+ */
+export const reviewTargetKinds = ["LOCATION", "CUSTOM"] as const;
+export type ReviewTargetKind = (typeof reviewTargetKinds)[number];
+
+/** Fields describing a CUSTOM (unconnected) Google review target. */
+const customTargetFields = {
+  customReviewLink: z
+    .string()
+    .trim()
+    .max(2000)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  customBusinessName: z
+    .string()
+    .trim()
+    .max(200)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  customCategory: z
+    .string()
+    .trim()
+    .max(150)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  customCity: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+};
+
 export const createQrSchema = z
   .object({
     type: z.nativeEnum(QrType).default(QrType.CUSTOM),
     label: z.string().trim().min(1, "Label is required").max(150),
     locationId: z.string().cuid().optional(),
+
+    // GOOGLE_REVIEW only — where the review target comes from.
+    reviewTarget: z.enum(reviewTargetKinds).default("LOCATION"),
+    ...customTargetFields,
 
     // For CUSTOM / WEBSITE / SOCIAL_MEDIA / MENU: the destination URL.
     targetUrl: z
@@ -47,8 +89,33 @@ export const createQrSchema = z
     path: ["whatsappNumber"],
   })
   .refine(
-    (v) => v.type !== QrType.GOOGLE_REVIEW || Boolean(v.locationId),
+    (v) =>
+      v.type !== QrType.GOOGLE_REVIEW ||
+      v.reviewTarget !== "LOCATION" ||
+      Boolean(v.locationId),
     { message: "Select a location for a Google review QR", path: ["locationId"] },
+  )
+  .refine(
+    (v) =>
+      v.type !== QrType.GOOGLE_REVIEW ||
+      v.reviewTarget !== "CUSTOM" ||
+      Boolean(v.customReviewLink),
+    {
+      message: "Paste the business's Google review or Maps link",
+      path: ["customReviewLink"],
+    },
+  )
+  .refine(
+    (v) =>
+      v.type !== QrType.GOOGLE_REVIEW ||
+      v.reviewTarget !== "CUSTOM" ||
+      Boolean(v.customBusinessName),
+    {
+      // The AI funnel writes reviews *about* this business, so a name is
+      // not optional — a generic review is worse than no review.
+      message: "Enter the business name",
+      path: ["customBusinessName"],
+    },
   );
 export type CreateQrInput = z.infer<typeof createQrSchema>;
 
@@ -59,6 +126,9 @@ export const updateQrSchema = z.object({
   darkColor: hexColor.optional(),
   lightColor: hexColor.optional(),
   locationId: z.string().cuid().nullable().optional(),
+
+  // Re-point or correct a custom Google review target without reprinting.
+  ...customTargetFields,
 });
 export type UpdateQrInput = z.infer<typeof updateQrSchema>;
 

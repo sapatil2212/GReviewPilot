@@ -67,11 +67,11 @@ export default function PrivacyPage() {
             </code>
             ,{" "}
             <code className="rounded bg-muted px-1 py-0.5 text-[13px]">
-              email
+              https://www.googleapis.com/auth/userinfo.email
             </code>
             ,{" "}
             <code className="rounded bg-muted px-1 py-0.5 text-[13px]">
-              profile
+              https://www.googleapis.com/auth/userinfo.profile
             </code>{" "}
             — to identify which Google account is connected and show it back to
             you in the dashboard.

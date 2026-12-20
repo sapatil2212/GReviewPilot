@@ -84,9 +84,17 @@ export function handleError(err: unknown): Response {
     if (err.code === "RATE_LIMITED" && err.meta?.retryAfterSeconds) {
       headers["Retry-After"] = String(err.meta.retryAfterSeconds);
     }
+    // Services can attach `meta.fields` to point a validation failure at a
+    // specific input, so hand-thrown errors render inline in forms exactly
+    // like Zod issues do — not just as a toast.
+    const fields =
+      err.meta && typeof err.meta.fields === "object" && err.meta.fields !== null
+        ? (err.meta.fields as Record<string, string>)
+        : undefined;
     return fail(err.code, err.publicMessage, {
       status: err.status,
       headers,
+      fields,
       data: err.meta,
     });
   }

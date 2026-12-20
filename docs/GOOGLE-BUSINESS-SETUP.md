@@ -73,18 +73,27 @@ Profile API quotas in the Cloud console:
   basic access request above.
 - **300 QPM** → approved.
 
-**After approval**, enable all eight APIs (API Library → search → Enable).
-Missing any one of them produces a 403 on the specific call that needs it,
-which is confusing to debug:
+**After approval**, enable the APIs this codebase calls (API Library → search →
+Enable). Missing any one of them produces a 403 on the specific call that needs
+it, which is confusing to debug:
 
-- Google My Business API
-- My Business Account Management API
-- My Business Business Information API
-- My Business Lodging API
-- My Business Place Actions API
-- My Business Notifications API
-- My Business Verifications API
-- My Business Q&A API
+- Google My Business API — reviews list + reply upsert
+- My Business Account Management API — account discovery
+- My Business Business Information API — locations
+- Business Profile Performance API — analytics metrics
+
+Optional, unused by current code: My Business Lodging API, My Business Place
+Actions API, My Business Notifications API, My Business Verifications API.
+
+**My Business Q&A API no longer exists** — Google
+[discontinued it on 3 November 2025](https://developers.google.com/my-business/content/qanda/change-log).
+Earlier revisions of this document listed it as required.
+
+> **Status:** Basic API Access case **4-6556000041160** is open and awaiting
+> Google. Do not file a second application — a duplicate will not speed it up and
+> risks both being closed. `Google My Business API` being absent from the
+> project's API list is the expected symptom while the case is pending, since
+> that API is only visible to approved projects.
 
 Source: [Google: Prerequisites](https://developers.google.com/my-business/content/prereqs)
 and [Basic setup](https://developers.google.com/my-business/content/basic-setup).
@@ -111,7 +120,11 @@ rejection or "unverified app" trigger:
    domain.
 5. **Authorized redirect URI** exactly matches `GOOGLE_REDIRECT_URI`, byte for
    byte, including scheme and path:
-   `https://app.greviewpilot.com/api/google/callback`
+   `https://greviewpilot.com/api/google/callback`
+   (the apex domain — `app.greviewpilot.com` has no DNS record and must not be
+   used anywhere in the console). Keep localhost redirect URIs on a **separate**
+   dev OAuth client; a production client carrying a dev-only URI fails brand
+   verification.
 6. **A demo video** showing the OAuth consent flow and what the app does with
    the data. Google asks for this for sensitive scopes; having it ready
    shortens the round trip.

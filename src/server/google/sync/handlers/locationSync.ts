@@ -240,6 +240,19 @@ export async function handleLocationSync(job: {
       delayMs: 2000 + Math.floor(Math.random() * 8000),
       metadata: { source: "location_sync" },
     });
+
+    // Chain Performance metrics sync (Profile Views / Calls / Website Clicks /
+    // Direction Requests). Lowest priority — it is analytics, not core data —
+    // and runs after locations are freshly linked so it sees them.
+    await syncJobService.enqueue({
+      tenantId: job.tenantId,
+      googleAccountId: account.id,
+      kind: SyncKind.PERFORMANCE,
+      triggeredById: job.triggeredById,
+      priority: 220,
+      delayMs: 5000 + Math.floor(Math.random() * 10000),
+      metadata: { source: "location_sync" },
+    });
   } catch (err) {
     await handleSyncJobError({ job, err, label: "Location sync", outcome });
   }

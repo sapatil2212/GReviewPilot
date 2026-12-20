@@ -8,7 +8,13 @@ import { Prisma, User, UserRole, UserStatus } from "@prisma/client";
 import { prisma } from "@/server/db/prisma";
 import { buildOrderBy, type PaginationQuery } from "@/server/utils/pagination";
 
-export type UserSafe = Omit<User, "passwordHash">;
+// Never expose secrets: the password hash or the 2FA TOTP secret / recovery
+// code hashes. The non-secret 2FA flags (enabled + verifiedAt) stay in the
+// safe shape so the UI can render "2FA on/off" without a second query.
+export type UserSafe = Omit<
+  User,
+  "passwordHash" | "twoFactorSecret" | "twoFactorRecoveryCodes"
+>;
 
 const MEMBER_SORTABLE = [
   "createdAt",
@@ -35,6 +41,8 @@ const SAFE_SELECT = {
   lastLoginAt: true,
   failedLoginCount: true,
   lockedUntil: true,
+  twoFactorEnabled: true,
+  twoFactorVerifiedAt: true,
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.UserSelect;

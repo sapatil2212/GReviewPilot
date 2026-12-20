@@ -221,8 +221,22 @@ export const postService = {
       publishedAt = null;
     }
 
-    // TODO: call Google Local Posts API here when the background-jobs
-    // module lands. For now we flip status locally.
+    // NOT PUBLISHED TO GOOGLE. This only moves local status; `googlePostName`
+    // stays null and nothing reaches the Business Profile, so a post marked
+    // PUBLISHED here is not visible to the public.
+    //
+    // Implementing it means POST v4 `accounts.locations.localPosts` — the same
+    // shape as the review-reply push in `googleReplyPublish.service.ts`, which
+    // is the pattern to copy (gateway call, publishState-style tracking on the
+    // existing `googlePostName` / `failReason` / `syncedAt` columns, and
+    // graceful degradation while Business Profile API access is pending).
+    //
+    // The extra work beyond replies is media: posts with images need the v4
+    // Media API, which is a separate enablement, so `mediaIds` cannot be
+    // fulfilled by the localPosts call alone.
+    //
+    // Until this lands, `/terms` §2 and the marketing copy must not claim posts
+    // are published to Google.
     const updated = await postRepository.update(id, {
       status: nextStatus,
       publishedAt,

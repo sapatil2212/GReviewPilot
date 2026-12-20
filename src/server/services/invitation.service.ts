@@ -31,6 +31,7 @@ import { auditRepository } from "@/server/repositories/audit.repository";
 import { locationRepository } from "@/server/repositories/location.repository";
 import { locationAssignmentRepository } from "@/server/repositories/locationAssignment.repository";
 import { emailService } from "@/server/email/email.service";
+import { subscriptionService } from "@/server/services/subscription.service";
 import { extractRequestContext } from "@/server/middleware/requestContext";
 import { checkRateLimit } from "@/server/middleware/rateLimit";
 import { hashPassword } from "@/server/utils/hash";
@@ -111,6 +112,7 @@ export const invitationService = {
     req: Request,
   ) {
     assertRoleAssignable(ctx.role, input.role);
+    await subscriptionService.assertWithinLimit(ctx, "teamMembers");
 
     if (input.email === ctx.email.toLowerCase()) {
       throw new ValidationError("You cannot invite yourself");

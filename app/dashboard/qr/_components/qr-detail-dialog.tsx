@@ -70,6 +70,19 @@ export function QrDetailDialog({
             >
               <ExternalLink className="h-3 w-3" /> Test target
             </a>
+            {/* A custom review target sends scans through our funnel first, so
+                surface the Google page it ends at — worth checking before a
+                code goes to print. */}
+            {qr.customReviewUrl && (
+              <a
+                href={qr.customReviewUrl}
+                target="_blank"
+                rel="noopener"
+                className="mt-1.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                <ExternalLink className="h-3 w-3" /> Test Google page
+              </a>
+            )}
           </div>
 
           {/* Stats */}

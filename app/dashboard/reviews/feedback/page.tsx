@@ -134,7 +134,19 @@ export default function PrivateFeedbackPage() {
                           {f.customerPhone}
                         </span>
                       )}
-                      {f.location && <span>📍 {f.location.name}</span>}
+                      {f.location ? (
+                        <span>📍 {f.location.name}</span>
+                      ) : (
+                        // Came in through a QR pointed at a business that
+                        // isn't one of your locations.
+                        f.sourceQrCode && (
+                          <span>
+                            📍{" "}
+                            {f.sourceQrCode.customBusinessName ??
+                              f.sourceQrCode.label}
+                          </span>
+                        )
+                      )}
                       <span>{new Date(f.createdAt).toLocaleString()}</span>
                     </div>
                   </div>

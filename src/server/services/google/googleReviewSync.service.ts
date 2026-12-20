@@ -11,12 +11,20 @@
  * Never invents / seeds fake reviews for connected businesses.
  */
 
-import { Prisma, ReviewSource, ReviewStatus } from "@prisma/client";
+import {
+  NotificationLevel,
+  NotificationType,
+  Prisma,
+  ReplyPublishState,
+  ReviewSource,
+  ReviewStatus,
+} from "@prisma/client";
 import { createHash } from "node:crypto";
 import { googleAccountRepository } from "@/server/repositories/googleAccount.repository";
 import { reviewRepository } from "@/server/repositories/review.repository";
 import { googleAccountService } from "./googleAccount.service";
 import { analyzeAndSaveReview } from "@/server/services/sentiment.service";
+import { notificationService } from "@/server/services/notification.service";
 import { placesApiEnabled } from "@/server/utils/env";
 import {
   placesGetLegacy,
@@ -124,6 +132,13 @@ export const googleReviewSyncService = {
     let placeRatingsTotal: number | null = null;
     let placeAverageRating: number | null = null;
     const warnings: string[] = [];
+    // Newly-created reviews this run — turned into notifications at the end,
+    // with a summary instead of a flood when many arrive at once (first sync).
+    const newlyCreated: Array<{
+      id: string;
+      reviewerName: string | null;
+      starRating: number;
+    }> = [];
 
     // Drop previously seeded demo reviews so they never mask real data.
     const seedDelete = await prisma.review.deleteMany({
@@ -245,6 +260,12 @@ export const googleReviewSyncService = {
                       reviewId: saved.id,
                       comment: raw.reviewReply.comment,
                       isFromGoogle: true,
+                      // Read back from Google, so it is public by definition.
+                      // Without this the row would inherit the PENDING default
+                      // and the retry sweep would push Google's own reply back
+                      // to Google on every tick.
+                      publishState: ReplyPublishState.PUBLISHED,
+                      publishedAt: new Date(),
                       googleUpdateTime: raw.reviewReply.updateTime
                         ? new Date(raw.reviewReply.updateTime)
                         : null,
@@ -255,6 +276,11 @@ export const googleReviewSyncService = {
 
               if (!existing) {
                 created++;
+                newlyCreated.push({
+                  id: saved.id,
+                  reviewerName: saved.reviewerName,
+                  starRating: rating,
+                });
                 void analyzeAndSaveReview(saved.id).catch((err) => {
                   logger.warn("Sentiment analysis failed for review", {
                     reviewId: saved.id,
@@ -391,6 +417,11 @@ export const googleReviewSyncService = {
 
           if (!existing) {
             created++;
+            newlyCreated.push({
+              id: saved.id,
+              reviewerName: saved.reviewerName,
+              starRating: rating,
+            });
             void analyzeAndSaveReview(saved.id).catch((err) => {
               logger.warn("Sentiment analysis failed for place review", {
                 reviewId: saved.id,
@@ -418,6 +449,35 @@ export const googleReviewSyncService = {
         });
         failed++;
       }
+    }
+
+    // New review alerts. A handful of new reviews notify individually; a large
+    // batch (typically the very first sync) collapses to one summary so the
+    // feed isn't buried under dozens of entries.
+    if (newlyCreated.length > 0 && newlyCreated.length <= 8) {
+      for (const nr of newlyCreated) {
+        void notificationService.newReview({
+          tenantId: ctx.tenantId,
+          reviewId: nr.id,
+          reviewerName: nr.reviewerName,
+          starRating: nr.starRating,
+        });
+      }
+    } else if (newlyCreated.length > 8) {
+      const negatives = newlyCreated.filter((r) => r.starRating <= 2).length;
+      void notificationService.emitToTenant({
+        tenantId: ctx.tenantId,
+        type: NotificationType.NEW_REVIEW,
+        level: negatives > 0 ? NotificationLevel.WARNING : NotificationLevel.INFO,
+        title: `${newlyCreated.length} new reviews synced`,
+        body:
+          `We imported ${newlyCreated.length} reviews from Google` +
+          (negatives > 0 ? `, including ${negatives} that need attention.` : "."),
+        link: "/dashboard/reviews",
+        dedupeKey: `review-batch:${ctx.tenantId}:${new Date()
+          .toISOString()
+          .slice(0, 13)}`,
+      });
     }
 
     return {

@@ -9,20 +9,31 @@
 import {
   BarChart3,
   Building2,
+  CreditCard,
+  DatabaseBackup,
+  FileBarChart,
   FolderOpen,
+  Gauge,
   Globe,
   Image as ImageIcon,
+  LifeBuoy,
   LayoutDashboard,
   Lightbulb,
   Megaphone,
   MessageSquareWarning,
   Plug,
   QrCode,
+  Rocket,
   Send,
+  ScanQrCode,
   Settings,
+  Share2,
   Sparkles,
+  Store,
   Star,
+  TrendingUp,
   Users,
+  Wand2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -48,14 +59,27 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: "/dashboard/reviews", label: "Reviews", icon: Star },
       { href: "/dashboard/reviews/feedback", label: "Private Feedback", icon: MessageSquareWarning },
       { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
-      { href: "/dashboard/requests", label: "Requests", icon: Send, badge: "New" },
+      { href: "/dashboard/reports", label: "Reports", icon: FileBarChart },
+      { href: "/dashboard/requests", label: "Leads", icon: Send, badge: "New" },
+    ],
+  },
+  {
+    label: "Review",
+    items: [
+      { href: "/dashboard/review/businesses", label: "Businesses", icon: Store },
+      { href: "/dashboard/review/all-in-one", label: "All-in-One QR", icon: Share2 },
+      { href: "/dashboard/review/qr-codes", label: "Review QR Codes", icon: ScanQrCode },
     ],
   },
   {
     label: "AI Tools",
     items: [
+      { href: "/dashboard/growth", label: "AI Growth", icon: Gauge, badge: "New" },
+      { href: "/dashboard/competitors", label: "Competitors", icon: TrendingUp },
       { href: "/dashboard/reviews/funnel", label: "AI Review Funnel", icon: Sparkles },
       { href: "/dashboard/insights", label: "AI Review Insights", icon: Lightbulb },
+      { href: "/dashboard/content", label: "AI Content Studio", icon: Wand2 },
+      { href: "/dashboard/campaigns", label: "Review Campaigns", icon: Rocket },
       { href: "/dashboard/posts", label: "Google Posts", icon: Megaphone },
       {
         href: "/dashboard/website",
@@ -107,8 +131,11 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    label: "Coming soon",
+    label: "Account",
     items: [
+      { href: "/dashboard/subscription", label: "Subscription", icon: CreditCard },
+      { href: "/dashboard/support", label: "Support", icon: LifeBuoy },
+      { href: "/dashboard/backup", label: "Backup & Restore", icon: DatabaseBackup },
       {
         href: "/dashboard/ai-assistant",
         label: "AI Reply Assistant",

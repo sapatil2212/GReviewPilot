@@ -22,6 +22,7 @@ import {
   fingerprint,
 } from "@/server/repositories/generatedReview.repository";
 import { handleError, ok, fail } from "@/server/utils/response";
+import { notificationService } from "@/server/services/notification.service";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -188,7 +189,7 @@ export async function POST(
         req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
         null;
 
-      await prisma.privateFeedback.create({
+      const createdFeedback = await prisma.privateFeedback.create({
         data: {
           tenantId: tenant.id,
           locationId: location?.id ?? null,
@@ -200,6 +201,12 @@ export async function POST(
           sessionId: input.sessionId,
           ipAddress,
         },
+      });
+      // Alert the workspace so they can reach out before it escalates.
+      void notificationService.privateFeedback({
+        tenantId: tenant.id,
+        feedbackId: createdFeedback.id,
+        rating: input.rating,
       });
       await prisma.reviewFunnelEvent.create({
         data: {
@@ -250,6 +257,17 @@ export async function POST(
           referrer: req.headers.get("referer") ?? null,
         },
       });
+
+      // Campaign conversion attribution: if this visitor arrived via a campaign
+      // tracking link (cookie set by /r/c/[token]) and just got sent to Google,
+      // credit the campaign. Best-effort — never blocks the funnel.
+      if (input.step === "REDIRECTED_TO_GOOGLE") {
+        const campaignToken = req.cookies.get("gp_campaign")?.value;
+        if (campaignToken) {
+          const { campaignService } = await import("@/server/services/campaign.service");
+          void campaignService.markConverted(campaignToken).catch(() => undefined);
+        }
+      }
 
       return ok({ tracked: true });
     }

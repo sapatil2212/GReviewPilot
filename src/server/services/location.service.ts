@@ -12,6 +12,7 @@
 import { AuditAction, LocationStatus, Prisma, UserStatus } from "@prisma/client";
 import { auditRepository } from "@/server/repositories/audit.repository";
 import { locationRepository } from "@/server/repositories/location.repository";
+import { subscriptionService } from "@/server/services/subscription.service";
 import { userRepository } from "@/server/repositories/user.repository";
 import { extractRequestContext } from "@/server/middleware/requestContext";
 import {
@@ -88,6 +89,7 @@ export const locationService = {
   },
 
   async create(ctx: AuthContext, input: CreateLocationInput, req: Request) {
+    await subscriptionService.assertWithinLimit(ctx, "locations");
     if (input.assignedManagerId) {
       await assertManagerBelongsToTenant(input.assignedManagerId, ctx.tenantId);
     }

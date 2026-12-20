@@ -55,8 +55,14 @@ export const EnvSchema = z.object({
   GOOGLE_BUSINESS_SCOPES: z
     .string()
     .optional()
+    // Canonical scope URLs, not the `email` / `profile` short aliases. Google
+    // treats the two as equivalent and returns the canonical form in the
+    // granted-scope string either way, but the consent screen and the
+    // verification submission list these URLs — so sending the same literal
+    // strings keeps the request, the console, and /privacy byte-identical for a
+    // reviewer comparing them.
     .default(
-      "openid email profile https://www.googleapis.com/auth/business.manage",
+      "openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/business.manage",
     )
     .refine(
       (v) => v.includes("https://www.googleapis.com/auth/business.manage"),
@@ -123,6 +129,11 @@ export const EnvSchema = z.object({
   EMAIL_PASSWORD: z.string().min(1),
   EMAIL_FROM: z.string().min(1),
   EMAIL_BCC: z.string().optional().default(""),
+  // Where public contact-form enquiries are delivered. Optional: falls back to
+  // EMAIL_FROM, so the form works on a fresh deploy without extra config. Set
+  // it to the address published on /contact so replies come from the same
+  // mailbox a visitor was told to expect.
+  SUPPORT_EMAIL: z.string().optional().default(""),
 
   // Website builder — platform subdomain
   // A bare hostname (no protocol) tenants' sites are hosted under by

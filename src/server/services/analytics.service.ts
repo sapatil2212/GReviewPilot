@@ -9,8 +9,12 @@
  * round of parallel queries.
  */
 
-import { ReviewStatus, UserStatus } from "@prisma/client";
+import { PerformanceMetric, ReviewStatus, UserStatus } from "@prisma/client";
 import { prisma } from "@/server/db/prisma";
+import {
+  locationMetricRepository,
+  IMPRESSION_METRICS,
+} from "@/server/repositories/locationMetric.repository";
 import {
   pctChange,
   resolveRange,
@@ -363,6 +367,105 @@ export const analyticsService = {
       scans: Number(row.scans),
       unique: Number(row.unique_scans),
     }));
+  },
+
+  // ============================================================
+  // GOOGLE BUSINESS PERFORMANCE (Profile Views / Calls / Website
+  // Clicks / Direction Requests) — from LocationDailyMetric, populated
+  // by the PERFORMANCE sync handler.
+  // ============================================================
+  async performance(ctx: AuthContext, periodDays: number, locationId?: string) {
+    const r = resolveRange(periodDays);
+    const tenantId = ctx.tenantId;
+
+    const [connectedCount, currentTotals, previousTotals, windowRows, dataThrough] =
+      await Promise.all([
+        prisma.location.count({
+          where: { tenantId, googleLocationId: { not: null }, deletedAt: null },
+        }),
+        locationMetricRepository.totalsByMetric({
+          tenantId,
+          from: r.from,
+          to: r.to,
+          locationId,
+        }),
+        locationMetricRepository.totalsByMetric({
+          tenantId,
+          from: r.prevFrom,
+          to: r.prevTo,
+          locationId,
+        }),
+        locationMetricRepository.findWindow({
+          tenantId,
+          from: r.from,
+          to: r.to,
+          locationId,
+        }),
+        locationMetricRepository.latestDate(tenantId, locationId),
+      ]);
+
+    const sumOf = (
+      rows: Array<{ metric: PerformanceMetric; _sum: { value: number | null } }>,
+      metrics: PerformanceMetric[],
+    ) =>
+      rows
+        .filter((row) => metrics.includes(row.metric))
+        .reduce((acc, row) => acc + (row._sum.value ?? 0), 0);
+
+    const totalsFor = (
+      rows: Array<{ metric: PerformanceMetric; _sum: { value: number | null } }>,
+    ) => ({
+      profileViews: sumOf(rows, IMPRESSION_METRICS),
+      calls: sumOf(rows, [PerformanceMetric.CALL_CLICKS]),
+      websiteClicks: sumOf(rows, [PerformanceMetric.WEBSITE_CLICKS]),
+      directionRequests: sumOf(rows, [
+        PerformanceMetric.BUSINESS_DIRECTION_REQUESTS,
+      ]),
+      conversations: sumOf(rows, [PerformanceMetric.BUSINESS_CONVERSATIONS]),
+      bookings: sumOf(rows, [PerformanceMetric.BUSINESS_BOOKINGS]),
+    });
+
+    const totals = totalsFor(currentTotals);
+    const prev = totalsFor(previousTotals);
+
+    // Daily series: impressions total vs the three main action metrics.
+    const byDate = new Map<
+      string,
+      { impressions: number; calls: number; websiteClicks: number; directions: number }
+    >();
+    for (const row of windowRows) {
+      const key = toISODate(row.date);
+      const entry =
+        byDate.get(key) ??
+        { impressions: 0, calls: 0, websiteClicks: 0, directions: 0 };
+      if (IMPRESSION_METRICS.includes(row.metric)) entry.impressions += row.value;
+      else if (row.metric === PerformanceMetric.CALL_CLICKS) entry.calls += row.value;
+      else if (row.metric === PerformanceMetric.WEBSITE_CLICKS)
+        entry.websiteClicks += row.value;
+      else if (row.metric === PerformanceMetric.BUSINESS_DIRECTION_REQUESTS)
+        entry.directions += row.value;
+      byDate.set(key, entry);
+    }
+    const series = [...byDate.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([bucket, v]) => ({ bucket, ...v }));
+
+    return {
+      connected: connectedCount > 0,
+      dataThrough: dataThrough ? toISODate(dataThrough) : null,
+      periodDays,
+      totals,
+      deltas: {
+        profileViews: pctChange(totals.profileViews, prev.profileViews),
+        calls: pctChange(totals.calls, prev.calls),
+        websiteClicks: pctChange(totals.websiteClicks, prev.websiteClicks),
+        directionRequests: pctChange(
+          totals.directionRequests,
+          prev.directionRequests,
+        ),
+      },
+      series,
+    };
   },
 };
 

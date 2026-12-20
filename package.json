@@ -26,6 +26,7 @@
     "doctor": "tsx scripts/deploy-doctor.mts",
     "test:google": "tsx --test src/server/google/__tests__/*.test.ts",
     "test:auth": "tsx --test src/server/auth/__tests__/*.test.ts",
+    "test:review-hub": "tsx --test src/server/review-hub/__tests__/*.test.ts",
     "smoke:builder": "tsx scripts/smoke-builder.mts",
     "smoke:domain": "tsx scripts/smoke-domain.mts",
     "smoke:subdomain": "tsx scripts/smoke-subdomain.mts",
@@ -33,6 +34,7 @@
     "smoke:ai": "tsx scripts/smoke-ai-personality.mts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "@auth/prisma-adapter": "^2.11.3",
     "@hookform/resolvers": "^5.2.2",
     "@node-rs/argon2": "^2.0.2",
@@ -77,6 +79,7 @@
     "next": "^15.3.4",
     "next-auth": "^5.0.0-beta.32",
     "nodemailer": "^8.0.11",
+    "pdf-lib": "^1.17.1",
     "prisma": "^6.19.3",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",

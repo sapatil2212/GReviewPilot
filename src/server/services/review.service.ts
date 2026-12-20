@@ -10,10 +10,12 @@
 import {
   AuditAction,
   Prisma,
+  ReplyPublishState,
   ReviewSource,
   ReviewStatus,
 } from "@prisma/client";
 import { auditRepository } from "@/server/repositories/audit.repository";
+import { googleReplyPublishService } from "@/server/services/google/googleReplyPublish.service";
 import { locationRepository } from "@/server/repositories/location.repository";
 import { reviewRepository } from "@/server/repositories/review.repository";
 import { reviewTagRepository } from "@/server/repositories/reviewTag.repository";
@@ -111,6 +113,15 @@ export const reviewService = {
 
     await reviewRepository.update(reviewId, { status: ReviewStatus.REPLIED });
 
+    // Push to Google before returning, so the caller learns whether the reply
+    // is actually public rather than only that we stored it. This never throws
+    // — the local reply is already committed, and a Google outage must not read
+    // to the user as "your reply was lost".
+    const publish = await googleReplyPublishService.publishReply(
+      ctx.tenantId,
+      reply.id,
+    );
+
     const rc = extractRequestContext(req);
     await auditRepository.record({
       action: AuditAction.REVIEW_REPLIED,
@@ -120,10 +131,10 @@ export const reviewService = {
       userAgent: rc.userAgent,
       browser: rc.browser,
       device: rc.device,
-      metadata: { reviewId, replyId: reply.id },
+      metadata: { reviewId, replyId: reply.id, publishState: publish.state },
     });
 
-    return reply;
+    return { ...reply, publishState: publish.state, publishMessage: publish.message };
   },
 
   async editReply(
@@ -142,8 +153,23 @@ export const reviewService = {
 
     const updated = await prisma.reviewReply.update({
       where: { id: replyId },
-      data: { comment },
+      data: {
+        comment,
+        // Edited text has not been published yet. Resetting the state stops the
+        // UI claiming the new wording is live on Google while the old wording
+        // is what the public can still see.
+        publishState: ReplyPublishState.PENDING,
+        publishedAt: null,
+        publishError: null,
+      },
     });
+
+    // Google's reply endpoint is an upsert, so re-publishing replaces the
+    // public reply in place rather than adding a second one.
+    const publish = await googleReplyPublishService.publishReply(
+      ctx.tenantId,
+      replyId,
+    );
 
     const rc = extractRequestContext(req);
     await auditRepository.record({
@@ -151,10 +177,10 @@ export const reviewService = {
       userId: ctx.userId,
       tenantId: ctx.tenantId,
       ipAddress: rc.ipAddress,
-      metadata: { reviewId, replyId },
+      metadata: { reviewId, replyId, publishState: publish.state },
     });
 
-    return updated;
+    return { ...updated, publishState: publish.state, publishMessage: publish.message };
   },
 
   async deleteReply(ctx: AuthContext, reviewId: string, replyId: string, req: Request) {
@@ -165,10 +191,29 @@ export const reviewService = {
     });
     if (!reply) throw new NotFoundError("Reply not found");
 
+    const wasPublic = reply.publishState === ReplyPublishState.PUBLISHED;
+
     await prisma.reviewReply.update({
       where: { id: replyId },
       data: { deletedAt: new Date() },
     });
+
+    // Google holds exactly one reply per review, so deleting locally has to be
+    // reconciled: either clear the public reply, or promote whatever is now the
+    // newest local reply into its place. Skipping this would leave the deleted
+    // text visible on the Business Profile.
+    const newest = await prisma.reviewReply.findFirst({
+      where: { reviewId, deletedAt: null },
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+    });
+
+    if (newest) {
+      await googleReplyPublishService.publishReply(ctx.tenantId, newest.id);
+    } else if (wasPublic) {
+      await googleReplyPublishService.deleteReplyOnGoogle(ctx.tenantId, reviewId);
+    }
+
     // If no other active reply, revert status to NEW.
     const remaining = await prisma.reviewReply.count({
       where: { reviewId, deletedAt: null },
@@ -280,6 +325,9 @@ export const reviewService = {
   // ============================================================
   async bulkReply(ctx: AuthContext, input: BulkReplyInput, req: Request) {
     let replied = 0;
+    let published = 0;
+    /** Set once Google signals its API is unavailable; stops further pushes. */
+    let publishBlocked: string | null = null;
     for (const reviewId of input.reviewIds) {
       const review = await reviewRepository.findByIdForTenant(reviewId, ctx.tenantId);
       if (!review || review.isArchived) continue;
@@ -287,7 +335,7 @@ export const reviewService = {
         where: { reviewId, deletedAt: null },
         data: { deletedAt: new Date() },
       });
-      await prisma.reviewReply.create({
+      const created = await prisma.reviewReply.create({
         data: {
           review: { connect: { id: reviewId } },
           comment: input.comment,
@@ -296,6 +344,21 @@ export const reviewService = {
       });
       await reviewRepository.update(reviewId, { status: ReviewStatus.REPLIED });
       replied += 1;
+
+      // Once Google has told us the API is unavailable, every remaining reply
+      // in this batch would hit the same wall. Keep saving them locally and let
+      // the retry sweep publish them, rather than burning a call per review on
+      // a guaranteed rejection.
+      if (publishBlocked) continue;
+
+      const outcome = await googleReplyPublishService.publishReply(
+        ctx.tenantId,
+        created.id,
+      );
+      if (outcome.state === ReplyPublishState.PUBLISHED) published += 1;
+      if (outcome.state === ReplyPublishState.UNAVAILABLE) {
+        publishBlocked = outcome.message;
+      }
     }
     const rc = extractRequestContext(req);
     await auditRepository.record({
@@ -303,9 +366,9 @@ export const reviewService = {
       userId: ctx.userId,
       tenantId: ctx.tenantId,
       ipAddress: rc.ipAddress,
-      metadata: { count: replied, reviewIds: input.reviewIds },
+      metadata: { count: replied, published, reviewIds: input.reviewIds },
     });
-    return { replied };
+    return { replied, published, publishMessage: publishBlocked };
   },
 
   async bulkArchive(ctx: AuthContext, input: BulkArchiveInput, req: Request) {

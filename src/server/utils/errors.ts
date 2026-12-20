@@ -24,6 +24,8 @@ export type AppErrorCode =
   | "SESSION_INVALID"
   | "UNAUTHENTICATED"
   | "FORBIDDEN"
+  | "TWO_FACTOR_REQUIRED"
+  | "TWO_FACTOR_INVALID"
   // Resources
   | "NOT_FOUND"
   | "CONFLICT"

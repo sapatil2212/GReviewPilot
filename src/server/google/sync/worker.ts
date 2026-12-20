@@ -9,6 +9,7 @@ import { syncLockKey, syncLockService } from "./syncLock.service";
 import { handleAccountDiscovery } from "./handlers/accountDiscovery";
 import { handleLocationSync } from "./handlers/locationSync";
 import { handleReviewSync } from "./handlers/reviewSync";
+import { handlePerformanceSync } from "./handlers/performanceSync";
 import { env } from "@/server/utils/env";
 import { logger } from "@/server/utils/logger";
 
@@ -69,6 +70,9 @@ export async function runGoogleSyncWorker(
           break;
         case SyncKind.REVIEWS:
           await handleReviewSync(job);
+          break;
+        case SyncKind.PERFORMANCE:
+          await handlePerformanceSync(job);
           break;
         default:
           logger.info("Skipping unsupported sync kind", {

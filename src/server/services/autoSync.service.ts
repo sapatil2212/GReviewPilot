@@ -18,6 +18,7 @@ import {
   pruneGoogleTelemetry,
   type RetentionReport,
 } from "@/server/google/sync/retention";
+import { googleReplyPublishService } from "@/server/services/google/googleReplyPublish.service";
 import { env } from "@/server/utils/env";
 import { logger } from "@/server/utils/logger";
 
@@ -27,6 +28,9 @@ export interface AutoSyncReport {
   skipped: number;
   failed: number;
   worker?: Awaited<ReturnType<typeof runGoogleSyncWorker>>;
+  replyPublish?: Awaited<
+    ReturnType<typeof googleReplyPublishService.retryPending>
+  >;
   retention?: RetentionReport;
   details: Array<{
     tenantId: string;
@@ -140,6 +144,19 @@ export async function runAutoSync(
   // Process a batch of due jobs in this same cron tick.
   report.worker = await runGoogleSyncWorker();
 
+  // Drain owner replies that were written locally but never reached Google.
+  // This is what publishes the backlog accumulated while the Cloud project was
+  // waiting on Business Profile API access — the first tick after access is
+  // granted pushes those replies with no user action. Never throws: a publish
+  // failure must not fail the sync run.
+  try {
+    report.replyPublish = await googleReplyPublishService.retryPending();
+  } catch (err) {
+    logger.warn("Review reply publish sweep failed", {
+      err: err instanceof Error ? err.message : String(err),
+    });
+  }
+
   // Housekeeping rides on the lower-frequency cron rather than the worker
   // tick, and never throws — a retention failure must not fail the sync run.
   report.retention = await pruneGoogleTelemetry();
@@ -150,6 +167,7 @@ export async function runAutoSync(
     skipped: report.skipped,
     failed: report.failed,
     worker: report.worker,
+    replyPublish: report.replyPublish,
     retention: report.retention,
   });
 

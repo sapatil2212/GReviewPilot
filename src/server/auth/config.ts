@@ -96,6 +96,23 @@ export const authConfig: NextAuthConfig = {
         rememberMe: { label: "Remember me", type: "text" },
       },
       async authorize(raw, req) {
+        // Impersonation path — a super admin signs in AS a tenant user with a
+        // short-lived signed token instead of a password. The token is minted
+        // only by the guarded /api/super-admin/impersonate route.
+        const impersonationToken = (raw as Record<string, unknown> | undefined)?.impersonationToken;
+        if (typeof impersonationToken === "string" && impersonationToken) {
+          const { resolveImpersonationUser } = await import("./impersonation");
+          const target = await resolveImpersonationUser(impersonationToken);
+          return {
+            id: target.id,
+            email: target.email,
+            name: `${target.firstName} ${target.lastName}`.trim(),
+            tenantId: target.tenantId,
+            role: target.role as UserRole,
+            firstName: target.firstName,
+          } satisfies AuthUser & { tenantId: string; role: UserRole; firstName: string };
+        }
+
         // Validate + normalize input via the same Zod schema as the API.
         const parsed = loginSchema.safeParse({
           email: raw?.email,

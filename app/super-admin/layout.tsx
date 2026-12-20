@@ -14,6 +14,9 @@ import {
   Activity,
   ChevronRight,
   Shield,
+  CreditCard,
+  LifeBuoy,
+  SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -21,7 +24,10 @@ const navItems = [
   { href: "/super-admin", label: "Overview", icon: LayoutDashboard },
   { href: "/super-admin/tenants", label: "Workspaces", icon: Building2 },
   { href: "/super-admin/users", label: "User Directory", icon: Users },
+  { href: "/super-admin/billing", label: "Revenue & Plans", icon: CreditCard },
+  { href: "/super-admin/support", label: "Support", icon: LifeBuoy },
   { href: "/super-admin/analytics", label: "Analytics & Trends", icon: BarChart3 },
+  { href: "/super-admin/platform", label: "Platform", icon: SlidersHorizontal },
   { href: "/super-admin/audit-logs", label: "Audit Logs", icon: ShieldCheck },
 ];
 

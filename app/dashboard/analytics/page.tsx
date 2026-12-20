@@ -22,7 +22,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { Eye, Navigation, Phone, MousePointerClick, PlugZap } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { KpiCard } from "@/components/dashboard/kpi-card";
 import { useApi } from "@/lib/api/useApi";
 import { analyticsApi } from "@/lib/api";
 
@@ -43,6 +45,7 @@ const SENTIMENT_COLORS: Record<string, string> = {
 
 export default function AnalyticsPage() {
   const [period, setPeriod] = useState(30);
+  const performance = useApi(() => analyticsApi.performance(period), [period]);
   const reviews = useApi(() => analyticsApi.reviews(period), [period]);
   const funnel = useApi(() => analyticsApi.funnel(period), [period]);
   const qr = useApi(() => analyticsApi.qr(period), [period]);
@@ -73,6 +76,92 @@ export default function AnalyticsPage() {
       />
 
       <div className="space-y-4">
+        {/* Google Business Profile performance */}
+        <section>
+          <div className="mb-2 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-slate-900">
+              Google Business performance
+            </h3>
+            {performance.data?.dataThrough && (
+              <span className="text-[11px] text-slate-400">
+                Data through{" "}
+                {new Date(performance.data.dataThrough).toLocaleDateString()}
+              </span>
+            )}
+          </div>
+
+          {performance.loading ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 text-xs text-slate-400">
+              Loading performance…
+            </div>
+          ) : !performance.data?.connected ? (
+            <div className="flex items-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-white p-5 text-sm text-slate-500">
+              <PlugZap className="h-5 w-5 shrink-0 text-slate-400" />
+              <span>
+                Connect a Google Business Profile via OAuth to see Profile Views,
+                Calls, Website Clicks, and Direction Requests. These come from
+                Google&apos;s Performance API and populate after the next sync.
+              </span>
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <KpiCard
+                  icon={Eye}
+                  label="Profile views"
+                  value={performance.data.totals.profileViews.toLocaleString()}
+                  delta={performance.data.deltas.profileViews}
+                  accent="blue"
+                />
+                <KpiCard
+                  icon={Phone}
+                  label="Calls"
+                  value={performance.data.totals.calls.toLocaleString()}
+                  delta={performance.data.deltas.calls}
+                  accent="emerald"
+                />
+                <KpiCard
+                  icon={MousePointerClick}
+                  label="Website clicks"
+                  value={performance.data.totals.websiteClicks.toLocaleString()}
+                  delta={performance.data.deltas.websiteClicks}
+                  accent="violet"
+                />
+                <KpiCard
+                  icon={Navigation}
+                  label="Direction requests"
+                  value={performance.data.totals.directionRequests.toLocaleString()}
+                  delta={performance.data.deltas.directionRequests}
+                  accent="amber"
+                />
+              </div>
+
+              <div className="mt-3">
+                <Card title="Views & customer actions over time">
+                  {performance.data.series.length === 0 ? (
+                    <div className="flex h-[240px] items-center justify-center text-xs text-slate-400">
+                      No performance data yet — it appears after the next Google sync.
+                    </div>
+                  ) : (
+                    <ResponsiveContainer width="100%" height={240}>
+                      <LineChart data={performance.data.series}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                        <XAxis dataKey="bucket" tick={{ fontSize: 10 }} stroke="#94a3b8" />
+                        <YAxis tick={{ fontSize: 10 }} stroke="#94a3b8" allowDecimals={false} />
+                        <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8 }} />
+                        <Line type="monotone" dataKey="impressions" name="Profile views" stroke="#3b82f6" strokeWidth={2} dot={false} />
+                        <Line type="monotone" dataKey="calls" name="Calls" stroke="#22c55e" strokeWidth={2} dot={false} />
+                        <Line type="monotone" dataKey="websiteClicks" name="Website" stroke="#8b5cf6" strokeWidth={2} dot={false} />
+                        <Line type="monotone" dataKey="directions" name="Directions" stroke="#f59e0b" strokeWidth={2} dot={false} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  )}
+                </Card>
+              </div>
+            </>
+          )}
+        </section>
+
         {/* Rating trend */}
         <Card title="Average rating trend">
           {(reviews.data?.series.length ?? 0) === 0 ? (

@@ -84,6 +84,8 @@ export const loginSchema = z.object({
   email,
   password: z.string().min(1, "Password is required").max(128),
   rememberMe: z.boolean().optional().default(false),
+  /** TOTP or recovery code, supplied on the second step when 2FA is enabled. */
+  twoFactorCode: z.string().trim().max(40).optional(),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 

@@ -596,6 +596,9 @@ function LoginForm({
   );
   const [deletedPayload, setDeletedPayload] =
     useState<DeletedAccountPayload | null>(null);
+  const [twoFactorRequired, setTwoFactorRequired] = useState(false);
+  const [twoFactorCode, setTwoFactorCode] = useState("");
+  const [twoFactorError, setTwoFactorError] = useState<string | undefined>();
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -609,17 +612,33 @@ function LoginForm({
       return;
     }
     setErrors({});
+    setTwoFactorError(undefined);
     setLoading(true);
     try {
       await apiFetch("/api/auth/login", {
         method: "POST",
-        body: JSON.stringify(parsed.data),
+        body: JSON.stringify({
+          ...parsed.data,
+          ...(twoFactorRequired && twoFactorCode.trim()
+            ? { twoFactorCode: twoFactorCode.trim() }
+            : {}),
+        }),
       });
       toast.success("Signed in");
       router.push("/dashboard");
       router.refresh();
     } catch (err) {
       if (err instanceof ApiClientError) {
+        if (err.code === "TWO_FACTOR_REQUIRED") {
+          setTwoFactorRequired(true);
+          setTwoFactorError(undefined);
+          return;
+        }
+        if (err.code === "TWO_FACTOR_INVALID") {
+          setTwoFactorRequired(true);
+          setTwoFactorError(err.message);
+          return;
+        }
         if (err.code === "TRIAL_ENDED") {
           toast.error(err.message);
           onTrialEnded(
@@ -722,6 +741,34 @@ function LoginForm({
         <FieldError msg={errors.password} />
       </div>
 
+      {twoFactorRequired && (
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-foreground">
+            Two-factor code
+          </label>
+          <input
+            inputMode="numeric"
+            autoFocus
+            value={twoFactorCode}
+            onChange={(e) => {
+              setTwoFactorCode(e.target.value);
+              if (twoFactorError) setTwoFactorError(undefined);
+            }}
+            placeholder="6-digit code or recovery code"
+            className={
+              "w-full rounded-xl border bg-background px-3 py-2.5 text-sm outline-none transition focus:ring-4 " +
+              (twoFactorError
+                ? "border-red-500/80 focus:border-red-500 focus:ring-red-500/20"
+                : "border-border focus:border-primary focus:ring-primary/15")
+            }
+          />
+          <FieldError msg={twoFactorError} />
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            Enter the code from your authenticator app, or one of your recovery codes.
+          </p>
+        </div>
+      )}
+
       <button
         type="submit"
         disabled={loading}
@@ -731,7 +778,7 @@ function LoginForm({
           <Loader2 className="h-4 w-4 animate-spin" />
         ) : (
           <>
-            Sign in
+            {twoFactorRequired ? "Verify & sign in" : "Sign in"}
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </>
         )}

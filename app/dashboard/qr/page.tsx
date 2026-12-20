@@ -168,8 +168,15 @@ export default function QrCodesPage() {
                 </div>
 
                 <div className="mt-2 truncate text-[11px] text-slate-500">
-                  {qr.location ? `📍 ${qr.location.name} · ` : ""}
-                  {qr.targetUrl}
+                  {qr.location
+                    ? `📍 ${qr.location.name} · `
+                    : qr.customBusinessName
+                      ? `📍 ${qr.customBusinessName} · `
+                      : ""}
+                  {/* For a custom review target the stored target is our own
+                      funnel, so show the business's Google page instead —
+                      that's the destination the owner actually cares about. */}
+                  {qr.customReviewUrl ?? qr.targetUrl}
                 </div>
 
                 <div className="mt-3 flex items-center justify-between">

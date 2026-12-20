@@ -9,6 +9,7 @@
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { NAV_SECTIONS } from "./nav";
+import { NotificationBell } from "./notification-bell";
 import type { ReactNode } from "react";
 
 interface AppHeaderProps {
@@ -47,7 +48,10 @@ export function AppHeader({ onOpenMobileMenu, right }: AppHeaderProps) {
           {title}
         </h1>
       </div>
-      <div className="flex items-center gap-2">{right}</div>
+      <div className="flex items-center gap-2">
+        {right}
+        <NotificationBell />
+      </div>
     </header>
   );
 }

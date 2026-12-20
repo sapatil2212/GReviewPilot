@@ -14,6 +14,14 @@ export interface EmailMessage {
   html: string;
   text?: string;
   bcc?: string;
+  /**
+   * Where replies should go, when that differs from the envelope sender.
+   *
+   * Used for forwarded messages such as public contact enquiries: the From
+   * header must stay our own authenticated domain or SPF/DMARC will reject the
+   * mail, while a human replying should reach the original sender.
+   */
+  replyTo?: string;
 }
 
 export interface EmailClient {
@@ -44,6 +52,7 @@ class NodemailerEmailClient implements EmailClient {
       from: env.EMAIL_FROM,
       to: message.to,
       bcc: bcc || undefined,
+      ...(message.replyTo ? { replyTo: message.replyTo } : {}),
       subject: message.subject,
       text: message.text,
       html: message.html,
@@ -101,6 +110,7 @@ export async function sendWithSmtp(
     from: fromHeader(config),
     to: message.to,
     bcc: message.bcc || undefined,
+    ...(message.replyTo ? { replyTo: message.replyTo } : {}),
     subject: message.subject,
     text: message.text,
     html: message.html,

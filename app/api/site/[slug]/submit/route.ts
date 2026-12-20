@@ -26,6 +26,7 @@ import { callerKey, checkRateLimit } from "@/server/middleware/rateLimit";
 import { extractRequestContext } from "@/server/middleware/requestContext";
 import { emailService } from "@/server/email/email.service";
 import { emailSettingsService } from "@/server/services/emailSettings.service";
+import { notificationService } from "@/server/services/notification.service";
 import { handleError, ok } from "@/server/utils/response";
 import { NotFoundError, ValidationError } from "@/server/utils/errors";
 import { logger } from "@/server/utils/logger";
@@ -167,7 +168,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     const request = extractRequestContext(req);
 
     if (form) {
-      await sitePublicRepository.createSubmission({
+      const submission = await sitePublicRepository.createSubmission({
         formId: form.id,
         tenantId: site.tenantId,
         siteId: site.id,
@@ -183,6 +184,17 @@ export async function POST(req: NextRequest, { params }: Params) {
         status: spam.score >= 0.6 ? SiteFormSubmissionStatus.SPAM : SiteFormSubmissionStatus.NEW,
       });
       await sitePublicRepository.incrementSubmissionCount(form.id);
+
+      // In-app alert for real (non-spam) leads. Best-effort — the lead is
+      // already stored, and the tenant is also emailed below.
+      if (spam.score < 0.6) {
+        void notificationService.leadReceived({
+          tenantId: site.tenantId,
+          submissionId: submission.id,
+          name: contact.name,
+          formName: form.name,
+        });
+      }
     }
 
     // Record a funnel event whether or not a form row exists, so analytics

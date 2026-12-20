@@ -25,6 +25,7 @@
     "ssl:provision": "tsx scripts/ssl-provision.mts",
     "doctor": "tsx scripts/deploy-doctor.mts",
     "test:google": "tsx --test src/server/google/__tests__/*.test.ts",
+    "test:auth": "tsx --test src/server/auth/__tests__/*.test.ts",
     "smoke:builder": "tsx scripts/smoke-builder.mts",
     "smoke:domain": "tsx scripts/smoke-domain.mts",
     "smoke:subdomain": "tsx scripts/smoke-subdomain.mts",

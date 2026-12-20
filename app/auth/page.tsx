@@ -170,8 +170,12 @@ function AuthContent() {
     if (authError) {
       const message =
         authError === "OAuthAccountNotLinked"
-          ? "This email is already registered with a password. Sign in with email, or use the same Google account."
-          : authError === "AccessDenied"
+          ? "This email is already registered with a password. Sign in with your email and password instead."
+          : authError === "EmailNotVerified"
+            ? "Google has not verified this email address, so we can't sign you in with it."
+            : authError === "GoogleAccountMismatch"
+              ? "A different Google account is already linked to this email. Sign in with that Google account."
+              : authError === "AccessDenied"
             ? "Google sign-in was denied. Please try again."
             : authError === "TrialEnded"
               ? "Your free trial has ended. Subscribe to a plan to continue."

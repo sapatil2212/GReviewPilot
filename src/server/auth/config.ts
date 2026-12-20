@@ -13,6 +13,7 @@
  */
 
 import type { NextAuthConfig, User as AuthUser } from "next-auth";
+import type { Adapter } from "next-auth/adapters";
 import type { JWT } from "next-auth/jwt";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
@@ -31,6 +32,13 @@ import { AppError, UnauthorizedError } from "@/server/utils/errors";
 import { logger } from "@/server/utils/logger";
 import { trialEndsAtFrom, readTenantMeta } from "@/server/utils/trial";
 import { AUTH_COOKIE } from "./cookies";
+import {
+  GOOGLE_SIGNIN_SCOPE,
+  authErrorRedirect,
+  decideExistingUser,
+  validateGoogleClaims,
+  type GoogleClaims,
+} from "./googleSignInPolicy";
 import type { Prisma } from "@prisma/client";
 
 // The JWT shape is augmented in src/types/next-auth.d.ts, adding
@@ -39,8 +47,27 @@ import type { Prisma } from "@prisma/client";
 //  `jti` claim because Auth.js manages `jti` internally and overwrites
 //  whatever we put there on every encode.)
 
+/**
+ * Auth.js only needs the Google identity link (provider + sub). Sign-in tokens
+ * are never used afterwards, so they are not persisted. Business Profile
+ * tokens are stored separately, encrypted, in `GoogleAccount`.
+ */
+function buildAdapter(): Adapter {
+  const base = PrismaAdapter(prisma);
+  return {
+    ...base,
+    linkAccount: (account) =>
+      base.linkAccount!({
+        ...account,
+        access_token: undefined,
+        refresh_token: undefined,
+        id_token: undefined,
+      }),
+  };
+}
+
 export const authConfig: NextAuthConfig = {
-  adapter: PrismaAdapter(prisma),
+  adapter: buildAdapter(),
   session: { strategy: "jwt", maxAge: 7 * 24 * 60 * 60, updateAge: 15 * 60 },
   secret: env.AUTH_SECRET,
   trustHost: true,
@@ -99,12 +126,22 @@ export const authConfig: NextAuthConfig = {
           Google({
             clientId: env.GOOGLE_CLIENT_ID,
             clientSecret: env.GOOGLE_CLIENT_SECRET,
+            // Sign-in only: identity + email. Business Profile access is a
+            // separate consent flow (/api/google/callback, GOOGLE_BUSINESS_SCOPES).
+            // Pinned here so a change to GOOGLE_BUSINESS_SCOPES can never widen it.
+            authorization: {
+              params: { scope: GOOGLE_SIGNIN_SCOPE, prompt: "select_account" },
+            },
+            // PKCE + state (CSRF on the OAuth round-trip) + nonce (binds the
+            // ID token to this browser session, blocks token replay).
+            checks: ["pkce", "state", "nonce"],
             // We handle account linking ourselves in the signIn callback.
             // Setting this to true lets the PrismaAdapter link an OAuth
             // account to an existing User row without throwing
-            // OAuthAccountNotLinked. Our signIn callback already gates
-            // the merge with our own business logic (blocked, suspended,
-            // etc.), so we are the authority — the adapter just writes the row.
+            // OAuthAccountNotLinked. Our signIn callback gates the merge
+            // (decideExistingUser): it only lets through a user who already has
+            // this exact Google identity linked, or who has no password to take
+            // over. The adapter just writes the row.
             allowDangerousEmailAccountLinking: true,
           }),
         ]
@@ -121,39 +158,51 @@ export const authConfig: NextAuthConfig = {
       if (account?.provider === "credentials") return true;
 
       if (account?.provider === "google") {
-        const email = (user.email ?? "").toLowerCase();
-        if (!email) return false;
+        // Identity checks first: issuer, audience, expiry, and — the one Auth.js
+        // does not do — Google must have verified the email address.
+        const identity = validateGoogleClaims(profile as GoogleClaims | undefined, {
+          clientId: env.GOOGLE_CLIENT_ID,
+        });
+        if (!identity.ok) {
+          logger.warn("Google sign-in rejected", { reason: identity.error });
+          return authErrorRedirect(identity.error);
+        }
+        if (account.providerAccountId !== identity.sub) return false;
+
+        const email = identity.email;
 
         const existing = await userRepository.findByEmail(email);
         if (existing) {
-          if (existing.status === UserStatus.BLOCKED) {
-            return false;
-          }
-
           let tenant = await prisma.tenant.findUnique({ where: { id: existing.tenantId } });
-          if (!tenant || tenant.status === TenantStatus.SUSPENDED) {
-            return false;
-          }
 
-          // Check whether this user was registered with credentials only (no linked
-          // Google Account row yet). If so, block Google sign-in and redirect to
-          // an explicit error — the user must log in with their password and link
-          // Google from settings, or use the same email+password path.
-          const linkedGoogleAccount = await prisma.account.findFirst({
-            where: { userId: existing.id, provider: "google" },
-          });
-          if (!linkedGoogleAccount) {
-            // Check if they have a password hash — meaning they signed up via credentials.
-            const userWithPassword = await prisma.user.findUnique({
+          const [linkedGoogleAccount, userWithPassword] = await Promise.all([
+            prisma.account.findFirst({
+              where: { userId: existing.id, provider: "google" },
+              select: { providerAccountId: true },
+            }),
+            prisma.user.findUnique({
               where: { id: existing.id },
               select: { passwordHash: true },
+            }),
+          ]);
+          const decision = decideExistingUser({
+            userBlocked: existing.status === UserStatus.BLOCKED,
+            tenantUsable: Boolean(tenant) && tenant!.status !== TenantStatus.SUSPENDED,
+            hasPasswordHash: Boolean(userWithPassword?.passwordHash),
+            linkedGoogleSub: linkedGoogleAccount?.providerAccountId ?? null,
+            incomingGoogleSub: identity.sub,
+          });
+          if (!decision.allow) {
+            logger.warn("Google sign-in refused for existing user", {
+              userId: existing.id,
+              reason: decision.error,
             });
-            if (userWithPassword?.passwordHash) {
-              // Credentials-only account — block Google sign-in to prevent
-              // account takeover. Return a redirect URL that shows a clear error.
-              return "/auth?error=OAuthAccountNotLinked";
-            }
+            return decision.error === "AccessDenied"
+              ? false
+              : authErrorRedirect(decision.error);
           }
+          // decideExistingUser only allows when the tenant row exists.
+          tenant = tenant!;
 
           // Soft-deleted workspace — Google identity proves ownership, restore it.
           if (

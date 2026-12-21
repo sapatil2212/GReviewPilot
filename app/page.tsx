@@ -47,7 +47,7 @@ import { useState } from "react";
 import { Navbar } from "@/components/site/navbar";
 import { SiteFooter } from "@/components/site/footer";
 import { InteractiveGrid } from "@/components/site/interactive-grid";
-import { SUBSCRIPTION_PLANS, TRIAL_DAYS } from "@/lib/plans";
+import { SUBSCRIPTION_PLANS } from "@/lib/plans";
 import {
   HeroDashboard,
   FEATURES,
@@ -104,48 +104,48 @@ function Hero() {
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[image:var(--gradient-brand)]">
               <ShieldCheck className="h-3 w-3 text-white" />
             </span>
-            Works with the Google Business Profile you already manage
+            Google Business Profile management, in one workspace
           </div>
         </Reveal>
 
         <Reveal delay={80}>
           <h1 className="mt-8 text-center text-[44px] font-semibold leading-[1.02] tracking-[-0.03em] sm:text-6xl md:text-7xl">
-            Every Google review.
+            One Platform.
             <br />
-            One place to answer it.
+            Every Business Profile.
             <br />
             <span className="text-gradient animate-gradient-x bg-clip-text">
-              In your own words.
+              Complete Control.
             </span>
           </h1>
         </Reveal>
 
         <Reveal delay={160}>
           <p className="mx-auto mt-6 max-w-2xl text-center text-[16px] leading-relaxed text-muted-foreground sm:text-[17px]">
-            GReviewPilot connects to the Google Business Profile you own or
-            manage. Read every review from every location in one inbox, write
-            and publish owner replies, invite customers to leave a review, and
-            see how your profile performs on Search and Maps.
+            Take control of your business&apos;s online presence. Manage multiple
+            Google Business Profiles, monitor customer feedback, create
+            engaging business updates and track performance from a single
+            intelligent dashboard.
           </p>
         </Reveal>
 
         <Reveal delay={240}>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
             <GradientButton href="/auth?mode=signup">
-              Start free trial <ArrowRight className="h-4 w-4" />
+              Get Started <ArrowRight className="h-4 w-4" />
             </GradientButton>
-            <GradientButton href="/contact" variant="outline">
-              Talk to us
+            <GradientButton href="#features" variant="outline">
+              Explore Features
             </GradientButton>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[12.5px] text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <Check className="h-3.5 w-3.5 text-success" /> No credit card to
-              start
+              <Check className="h-3.5 w-3.5 text-success" /> No credit card on
+              the Free plan
             </span>
             <span className="flex items-center gap-1.5">
-              <Check className="h-3.5 w-3.5 text-success" /> {TRIAL_DAYS}-day
-              trial
+              <Check className="h-3.5 w-3.5 text-success" /> You approve every
+              response
             </span>
             <span className="flex items-center gap-1.5">
               <Check className="h-3.5 w-3.5 text-success" /> Disconnect from
@@ -222,26 +222,33 @@ function LogoCloud() {
 function Capabilities() {
   const items = [
     {
-      label: "One review inbox",
-      desc: "Every review from every connected location, in one list.",
+      label: "Business profiles",
+      desc: "Manage locations, business information and opening hours centrally.",
     },
     {
-      label: "Reply drafts you edit",
-      desc: "A starting draft that follows your own tone and phrasing rules.",
+      label: "Customer feedback",
+      desc: "Monitor reviews, prepare responses and approve every publish.",
     },
     {
-      label: "Sentiment and themes",
-      desc: "What customers keep praising, and what keeps going wrong.",
+      label: "Performance insights",
+      desc: "Search and Maps visibility, calls, clicks and direction requests.",
     },
     {
-      label: "Search and Maps performance",
-      desc: "Profile impressions, calls, and website clicks per location.",
+      label: "Content and invitations",
+      desc: "Publish business updates and give every customer a neutral feedback link.",
     },
   ];
   return (
     <section id="product" className="relative py-20">
       <div className="mx-auto max-w-7xl px-6">
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <Reveal>
+          <p className="mx-auto max-w-3xl text-center text-[16px] leading-relaxed text-muted-foreground">
+            Everything your business needs to manage its online presence,
+            monitor customer feedback and understand business performance —
+            all from one centralized platform.
+          </p>
+        </Reveal>
+        <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-4">
           {items.map((it) => (
             <div
               key={it.label}
@@ -254,6 +261,14 @@ function Capabilities() {
             </div>
           ))}
         </div>
+        <Reveal>
+          <p className="mx-auto mt-8 max-w-3xl text-center text-[14px] leading-relaxed text-muted-foreground">
+            GReviewPilot is a business profile management platform designed to
+            help businesses and agencies manage multiple locations, monitor
+            customer feedback, prepare professional responses, maintain
+            business information and understand their online performance.
+          </p>
+        </Reveal>
       </div>
     </section>
   );
@@ -269,12 +284,12 @@ function Features() {
           <div className="flex flex-col items-center text-center">
             <SectionEyebrow>What you get</SectionEyebrow>
             <h2 className="mt-4 max-w-2xl text-[34px] font-semibold leading-[1.05] tracking-[-0.02em] sm:text-5xl">
-              One workspace for your{" "}
-              <span className="text-gradient">Google Business Profile</span>.
+              Everything you need to manage your{" "}
+              <span className="text-gradient">business profiles</span>.
             </h2>
             <p className="mt-4 max-w-xl text-[15.5px] text-muted-foreground">
-              Built for owners, marketers, and teams looking after more than one
-              location.
+              Built for owners, agencies, and teams looking after one location
+              or many.
             </p>
           </div>
         </Reveal>
@@ -297,26 +312,26 @@ function DashboardShowcase() {
   const rows = [
     {
       icon: MessageSquare,
-      title: "Reply workspace",
-      desc: "Draft, edit, and publish owner replies to Google. Reviews that need a person — and drafts that break one of your own rules — are held for approval.",
+      title: "Response workspace",
+      desc: "Prepare a response to each review, edit it, and publish it to Google when you approve. AI assistance is used where enabled; otherwise drafts follow your own tone and rules.",
     },
     {
       icon: BarChart3,
       title: "Reports you can act on",
-      desc: "Rating trend, sentiment breakdown, and recurring themes over the period you choose, exportable when you need to share them.",
+      desc: "Profile performance, rating trends and recurring feedback themes over the period you choose, with location-level reporting.",
     },
     {
       icon: QrCode,
       // Was "QR & SMS Campaigns" and described routing unhappy customers away
       // from Google. There is no SMS provider in the codebase, and sentiment
       // filtering before a review link is against Google's Maps content policy.
-      title: "Review invitations",
-      desc: "Printable QR codes and email invitations, each with its own tracked link, so you can see what was scanned and clicked.",
+      title: "Customer feedback invitations",
+      desc: "Review Hub QR codes open a neutral feedback page where customers write and submit their own experience. No rating filter, no incentive, and no review written for them.",
     },
     {
       icon: Globe,
-      title: "Location websites",
-      desc: "Give each location a simple website on your own domain, with the HTTPS certificate issued and renewed for you.",
+      title: "Business content and websites",
+      desc: "Create and schedule Business Profile posts, manage photos and media, and give each location a simple website on your own domain.",
     },
   ];
   return (
@@ -328,12 +343,12 @@ function DashboardShowcase() {
             <SectionEyebrow>Inside the dashboard</SectionEyebrow>
             <h2 className="mt-4 text-[34px] font-semibold leading-[1.05] tracking-[-0.02em] sm:text-5xl">
               A single view of your{" "}
-              <span className="text-gradient">reputation</span>.
+              <span className="text-gradient">online presence</span>.
             </h2>
             <p className="mt-4 max-w-lg text-[15.5px] text-muted-foreground">
-              Reviews, replies, sentiment, and profile performance for every
-              location you connect — without keeping six Google Business Profile
-              tabs open.
+              Business information, customer feedback, content and profile
+              performance for every location you connect — without keeping six
+              Google Business Profile tabs open.
             </p>
             <div className="mt-8 space-y-6">
               {rows.map((r) => (
@@ -367,29 +382,22 @@ function HowItWorks() {
     {
       k: "01",
       title: "Connect your Google Business Profile",
-      // Q&A was removed rather than reworded: Google discontinued the My
-      // Business Q&A API on 3 November 2025, so no product can sync Q&A
-      // through the API and the claim can never become true again.
-      // "instantly" also went — sync is queued and processed by a worker.
-      desc: "Sign in with Google and grant access. We import the locations you manage and start bringing in their reviews.",
+      desc: "Sign in with Google and grant access. We import the locations you are authorized to manage. We never ask for your Google password.",
     },
     {
       k: "02",
-      title: "Set your reply rules",
-      // Was "AI learns your brand voice ... in minutes". The knowledge profile
-      // is filled in by the business, not inferred by a model, and it is what
-      // the deterministic composer reads.
-      desc: "Choose your tone, greeting, and sign-off, pick how to handle happy and unhappy customers, and list phrases you never want used.",
+      title: "Set up your locations",
+      desc: "Confirm business information, opening hours and categories, and choose how you want responses to sound.",
     },
     {
       k: "03",
-      title: "Work through the inbox",
-      desc: "Read each review, adjust the draft until it sounds like you, and publish your reply to Google.",
+      title: "Manage feedback and content",
+      desc: "Monitor customer feedback, prepare and approve responses, publish business updates, and share neutral feedback invitations.",
     },
     {
       k: "04",
-      title: "See what changes",
-      desc: "Follow rating, sentiment, and profile performance over time, and invite more customers to leave a review.",
+      title: "Track performance",
+      desc: "Follow Search and Maps visibility, calls, website clicks and customer feedback trends across your locations.",
     },
   ];
   return (
@@ -441,8 +449,8 @@ function HowItWorks() {
  * showed a third set of numbers. All three CTAs were also dead `#` links.
  * Sharing one source makes that class of contradiction impossible.
  *
- * The monthly/yearly toggle moved to `/pricing`, which is where the yearly
- * rate is actually defined.
+ * All plans are monthly. There is no annual billing implementation, so no
+ * page advertises yearly prices or discounts.
  */
 function Pricing() {
   return (
@@ -455,8 +463,8 @@ function Pricing() {
               Start free. <span className="text-gradient">Upgrade when it pays.</span>
             </h2>
             <p className="mt-4 max-w-xl text-[15.5px] text-muted-foreground">
-              Every new workspace gets a {TRIAL_DAYS}-day trial, no card
-              required. Prices are exclusive of GST.
+              Pick a plan when you sign up. The Free plan needs no card.
+              Prices are exclusive of GST.
             </p>
           </div>
         </Reveal>
@@ -510,7 +518,7 @@ function Pricing() {
                 </div>
                 <div className="mt-auto pt-8">
                   <Link
-                    href={t.id === "SCALE" ? "/contact" : "/auth?mode=signup"}
+                    href={`/auth?mode=signup&plan=${t.id}`}
                     className={
                       "inline-flex w-full items-center justify-center gap-1 rounded-xl px-4 py-2.5 text-[13.5px] font-semibold transition " +
                       (t.popular
@@ -518,7 +526,7 @@ function Pricing() {
                         : "bg-foreground text-background hover:-translate-y-0.5")
                     }
                   >
-                    {t.id === "SCALE" ? "Talk to us" : "Get started"}
+                    Get started
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
@@ -532,7 +540,7 @@ function Pricing() {
             href="/pricing"
             className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-primary hover:underline"
           >
-            Compare plans and yearly pricing
+            Compare plans and limits
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -594,9 +602,9 @@ function SecurityAndControl() {
               <div className="mt-4">
                 <CheckListDark
                   items={[
-                    "Unlimited locations and team members",
-                    "Custom reply voice and content rules",
-                    "Role-based access with audit logs",
+                    "Up to 4 Google Business Profile connections",
+                    "Unlimited AI-assisted response drafts",
+                    "Unlimited team members with role-based access",
                     "Custom domains with HTTPS included",
                     "Onboarding help from the team",
                   ]}
@@ -639,32 +647,60 @@ function CheckListDark({ items }: { items: string[] }) {
  */
 const FAQS = [
   {
-    q: "What does GReviewPilot access in my Google account?",
-    a: "One permission: business.manage. We use it to list the Business Profile accounts and locations you manage, read those locations' reviews and performance metrics, and publish or remove the owner replies you approve. We do not post reviews, and we never sell your data or use it for advertising. Our Privacy Policy lists the exact API calls and what we store.",
+    q: "What is GReviewPilot?",
+    a: "GReviewPilot is an independent business profile management platform. It brings Google Business Profile locations, business information, customer feedback, response drafting, posts and performance reporting into one workspace for businesses and agencies.",
   },
   {
-    q: "How are reply drafts written?",
-    a: "From the rules you set up, not from a model. You choose the tone, greeting, sign-off, and reply length, how to handle happy and unhappy customers, and the phrases that must never appear. Each review gets a draft built from those settings, and you edit it before anything is published. Reviews that need a human — anything alleging harm, or a draft that trips one of your own rules — are held for approval even if you have switched approval off.",
+    q: "Can I manage multiple Google Business Profiles?",
+    a: "Yes. You can connect the Google accounts and Business Profiles you are authorized to manage and work with their locations from one workspace. Plan limits apply to the number of connected profiles.",
   },
   {
-    q: "Does anything get published to Google without me?",
-    a: "No. A reply reaches Google only when someone on your team publishes it. There is no background job that posts replies on your behalf.",
+    q: "How do I connect my Google Business Profile?",
+    a: "Choose Connect Google Business Profile, sign in on Google's own consent screen, and approve the requested access. GReviewPilot never asks for your Google password. You can disconnect later from the dashboard or from your Google Account permissions.",
   },
   {
-    q: "Do I hand over control of my Google Business Profile?",
-    a: "No. You authorise the connection on Google's own consent screen and you keep ownership. You can disconnect inside GReviewPilot, which also revokes our access with Google, or remove it from your Google Account permissions page at any time. Privileged actions are recorded in an audit log.",
+    q: "Can I manage multiple business locations?",
+    a: "Yes. Connected locations appear in one workspace, where you can maintain business details and opening hours, monitor customer feedback, manage content and compare performance by location.",
   },
   {
-    q: "Which parts of the product use AI?",
-    a: "Sentiment scoring, the written summaries in reports, competitor commentary, and draft copy for posts and websites are generated with Google's Gemini API, which means the relevant review or business text is sent to that service. Each of those features also has a non-AI fallback so the product still works without it. Our Privacy Policy sets out exactly what is sent, what we keep, and for how long.",
+    q: "Can GReviewPilot help me respond to customer reviews?",
+    a: "Yes. The response assistant prepares a suggested reply from your configured tone and rules, using AI assistance where a provider is enabled. You review, edit and approve the response. Where publishing is supported, it is sent to Google only after your publish action and with the permissions on your connected account.",
   },
   {
-    q: "How do I delete my data?",
-    a: "Disconnecting Google revokes our access and stops any further sync. Our Data Deletion page explains how to request removal of your workspace and what gets deleted, and you can export your data before you go.",
+    q: "Does GReviewPilot generate customer reviews?",
+    a: "GReviewPilot does not submit reviews on a customer's behalf, and our Review Hub feedback flow asks customers to write and submit their own experiences. We are removing AI-drafted review text and rating-based routing from our older review-funnel feature because they do not meet Google's content policies or our own standards. We will not describe that legacy workflow as compliant.",
   },
   {
-    q: "How do review invitations work?",
-    a: "You generate a QR code or send an email invitation that links to your Google review page. Every customer gets the same link, whatever they think of you — Google's policies do not allow filtering people by sentiment before showing a review link, and we do not offer that.",
+    q: "Can customers submit feedback through QR codes?",
+    a: "Yes. A Review Hub QR code opens a neutral feedback page where the customer writes their own feedback. Every customer sees the same experience regardless of rating, and the customer decides whether and where to post publicly. No incentive is offered and nothing is submitted automatically.",
+  },
+  {
+    q: "Does GReviewPilot automatically publish AI-generated responses?",
+    a: "No. A response is published only when someone on your team takes the publish action. There is no background job that creates or posts new owner responses on its own. If a publish attempt fails, we retry the response you already approved; no new content is created.",
+  },
+  {
+    q: "Can I disconnect my Google account?",
+    a: "Yes. Use Dashboard, then Integrations, then Google, and choose Disconnect. We revoke the stored grant with Google and delete the stored connection tokens. You can also remove access from your Google Account permissions page.",
+  },
+  {
+    q: "Is GReviewPilot an official Google product?",
+    a: "No. GReviewPilot is an independent third-party platform and is not affiliated with, endorsed by or sponsored by Google LLC. Google and Google Business Profile are trademarks of Google LLC. See our third-party disclosure for details.",
+  },
+  {
+    q: "Can agencies manage multiple clients?",
+    a: "Yes. Agencies can manage the client profiles they are authorized to manage, with separate workspaces, location assignments and role-based access. We do not share one client's Business Profile data with other customers.",
+  },
+  {
+    q: "How is my Google data handled?",
+    a: "We use Google data only to provide the features described in the product and disclose the details in our Privacy Policy. OAuth tokens are encrypted, AI providers used for disclosed features are listed there, and you can disconnect Google or request deletion. We do not sell Google user data or use it for advertising.",
+  },
+  {
+    q: "Does GReviewPilot guarantee better Google rankings?",
+    a: "No. GReviewPilot does not guarantee rankings, ratings, review counts or business outcomes. Google controls how profiles appear in Search and Maps, and no third-party tool can promise a particular placement.",
+  },
+  {
+    q: "What happens if Google changes its API?",
+    a: "Google may change, restrict or discontinue API access. If that happens, affected features may be delayed, changed or unavailable. We will update the product and our documentation, but we cannot guarantee continued access to Google services.",
   },
 ];
 
@@ -724,27 +760,28 @@ function FinalCTA() {
           <div className="relative flex flex-col items-center text-center">
             <SectionEyebrow>Get started</SectionEyebrow>
             <h2 className="mt-5 max-w-3xl text-[36px] font-semibold leading-[1.02] tracking-[-0.03em] sm:text-6xl">
-              Start with one location.
+              One platform for every location.
               <br />
-              <span className="text-gradient">See it on your own reviews.</span>
+              <span className="text-gradient">Complete control.</span>
             </h2>
             <p className="mt-5 max-w-xl text-[15.5px] text-muted-foreground">
-              Connect your Google Business Profile and read your first reply
-              draft in the same sitting.
+              Connect your Google Business Profile, manage your business
+              information and customer feedback, and see how each location
+              performs.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <GradientButton href="/auth?mode=signup">
-                Start free trial <ArrowRight className="h-4 w-4" />
+                Get Started <ArrowRight className="h-4 w-4" />
               </GradientButton>
-              <GradientButton href="/contact" variant="outline">
-                Talk to us
+              <GradientButton href="#features" variant="outline">
+                Explore Features
               </GradientButton>
             </div>
             <div className="mt-8 max-w-md text-left">
               <CheckList
                 items={[
-                  `${TRIAL_DAYS}-day trial, no credit card`,
-                  "Bring in the locations you already manage",
+                  "Free plan, no credit card",
+                  "Manage the profiles you are authorized to manage",
                   "Disconnect from Google whenever you want",
                 ]}
               />

@@ -35,7 +35,7 @@ export default function LocationDetailPage() {
         title={data?.name ?? (loading ? "Loading…" : "Location")}
         description={data ? `${data.city}, ${data.country}` : undefined}
         breadcrumbs={[
-          { label: "Locations", href: "/dashboard/locations" },
+          { label: "Business Profile", href: "/dashboard/locations" },
           { label: data?.name ?? "…" },
         ]}
       />

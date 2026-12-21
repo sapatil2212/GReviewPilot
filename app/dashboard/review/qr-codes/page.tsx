@@ -17,11 +17,14 @@ import { QrCard } from "@/components/review-hub/qr-card";
 import { copyText, printPoster, shareLink } from "@/components/review-hub/qr-actions";
 import { ErrorPanel, ListSkeleton, PrimaryButton } from "@/components/review-hub/ui";
 import { CreateReviewQrDialog } from "./_components/create-review-qr";
+import { PlanLimitNotice, usePlanUsage } from "@/components/dashboard/plan-limit";
 
 export default function ReviewQrCodesPage() {
   const list = useApi(() => reviewHubApi.reviewQr.list(), []);
   const businesses = useApi(() => reviewHubApi.businesses.list(), []);
   const [createOpen, setCreateOpen] = useState(false);
+  const plan = usePlanUsage();
+  const qrLimitReached = plan.atLimit("qrCodes");
   const [toDelete, setToDelete] = useState<RvReviewQrDto | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -34,6 +37,7 @@ export default function ReviewQrCodesPage() {
       await reviewHubApi.reviewQr.remove(toDelete.id);
       toast.success("QR code deleted");
       await list.refresh();
+      void plan.refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Delete failed");
     } finally {
@@ -44,6 +48,8 @@ export default function ReviewQrCodesPage() {
 
   const newButton = (
     <PrimaryButton
+      disabled={qrLimitReached}
+      title={qrLimitReached ? "QR code limit reached for your plan" : undefined}
       onClick={() => {
         if (activeBusinesses.length === 0) toast.error("Add a business first.");
         else setCreateOpen(true);
@@ -61,6 +67,7 @@ export default function ReviewQrCodesPage() {
         breadcrumbs={[{ label: "Review" }, { label: "Review QR Codes" }]}
         actions={newButton}
       />
+      <PlanLimitNotice usage={plan} resource="qrCodes" noun="QR codes" className="mb-3" />
 
       {list.loading && !list.data ? (
         <ListSkeleton />
@@ -137,7 +144,10 @@ export default function ReviewQrCodesPage() {
         open={createOpen}
         businesses={activeBusinesses}
         onClose={() => setCreateOpen(false)}
-        onCreated={() => void list.refresh()}
+        onCreated={() => {
+          void list.refresh();
+          void plan.refresh();
+        }}
       />
       <ConfirmDialog
         open={!!toDelete}

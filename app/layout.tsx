@@ -14,33 +14,38 @@ const inter = Inter({
   variable: "--font-inter",
 });
 
-/**
- * The title and description here are the first thing an OAuth reviewer sees —
- * in the browser tab, in search results, and in any link preview — so they get
- * the same treatment as the homepage body copy.
- *
- * Previously: "Automate reviews with AI replies ... and local SEO". Three
- * problems in one sentence. "Automate reviews" reads as generating or
- * manipulating reviews, which is what Google's Maps content policy is aimed at.
- * Reply drafts are produced by a deterministic composer, not a model. And local
- * SEO rank tracking has no implementing code.
- */
+const SITE_URL = "https://greviewpilot.com";
+const SITE_DESCRIPTION =
+  "Manage Google Business Profiles, business information, customer feedback, content and performance from one intelligent workspace. GReviewPilot is an independent third-party platform, not a Google product.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "GReviewPilot — Google review management for local businesses",
+    default: "GReviewPilot — Google Business Profile Management Platform",
     template: "%s — GReviewPilot",
   },
-  description:
-    "Manage the reviews on your Google Business Profile from one place: read every review across your locations, draft and publish owner replies, invite customers to review you, and track how your profile performs on Search and Maps.",
+  description: SITE_DESCRIPTION,
+  applicationName: "GReviewPilot",
+  keywords: [
+    "Google Business Profile management software",
+    "business profile management platform",
+    "multi-location business management",
+    "customer feedback management software",
+    "Google Business Profile analytics",
+    "AI customer response assistant",
+  ],
+  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: "GReviewPilot",
-    title: "GReviewPilot — Google review management for local businesses",
-    description:
-      "One inbox for your Google reviews. Draft and publish owner replies, see sentiment and recurring themes, and follow your profile's performance on Search and Maps.",
+    url: SITE_URL,
+    title: "One Platform. Every Business Profile. Complete Control.",
+    description: SITE_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
+    title: "One Platform. Every Business Profile. Complete Control.",
+    description: SITE_DESCRIPTION,
   },
   icons: {
     icon: [{ url: "/assets/images/logo/favicon-icon.png", type: "image/png" }],
@@ -49,6 +54,34 @@ export const metadata: Metadata = {
   },
 };
 
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: "GReviewPilot",
+      legalName: "Brightwave Digital Products LLP",
+      url: SITE_URL,
+      logo: `${SITE_URL}/assets/logo/greviewpilot-logo.png`,
+      email: "contact.greviewpilot@gmail.com",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Pune",
+        addressRegion: "Maharashtra",
+        addressCountry: "IN",
+      },
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: "GReviewPilot",
+      url: SITE_URL,
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      description: SITE_DESCRIPTION,
+    },
+  ],
+};
 export default function RootLayout({
   children,
 }: {
@@ -57,6 +90,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${geist.variable} ${inter.variable}`}>
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
+        />
         <SessionProvider>
           {children}
           <ToastProvider />

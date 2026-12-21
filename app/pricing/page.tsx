@@ -1,52 +1,73 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { Check, Sparkles, X, HelpCircle, ShieldCheck, Zap } from "lucide-react";
 import { Navbar } from "@/components/site/navbar";
 import { SiteFooter } from "@/components/site/footer";
+import { SUBSCRIPTION_PLANS, type ActivatablePlan } from "@/lib/plans";
 
-const tiers = [
-  { name: "Starter", monthly: 0, yearly: 0, tag: "For solo operators", description: "Everything you need to keep one location's reputation clean.", features: ["1 Google Business location", "50 AI replies / month", "Basic sentiment analytics", "QR review campaign (1)", "Weekly reputation digest", "Email support"], cta: "Start free", popular: false },
-  { name: "Growth", monthly: 4999, yearly: 3999, tag: "For growing brands", description: "The plan most teams choose. AI that runs your reviews on autopilot.", features: ["Up to 5 locations", "Unlimited AI replies", "Advanced sentiment & topic analysis", "Unlimited QR campaigns", "Local SEO rank tracking", "Custom AI voice profile", "Slack & WhatsApp alerts", "Priority chat support"], cta: "Start free trial", popular: true },
-  // NOTE: this tier is named "Scale" in the in-app plan catalog
-  // (src/lib/plans.ts). Left as "Enterprise" here because choosing the
-  // customer-facing name is a business decision, not a claim correction.
-  { name: "Enterprise", monthly: null, yearly: null, tag: "For multi-location", description: "Governance, security, and success motion for 20+ locations.", features: ["Unlimited locations & seats", "Custom AI voice & content guardrails", "SSO-ready workspace & audit logs", "Role-based access controls", "Dedicated success manager", "Custom domains with managed SSL", "Onboarding support"], cta: "Talk to sales", popular: false },
-];
+/**
+ * Pricing comes from the same catalog the app enforces, so the public page
+ * cannot drift from the limits in PLAN_LIMITS. Only monthly billing exists;
+ * there is no annual price or annual checkout to advertise.
+ */
+const TIER_COPY: Record<ActivatablePlan, { tag: string; description: string; cta: string }> = {
+  STARTER: {
+    tag: "For getting started",
+    description: "Connect one Google Business profile and manage feedback for it.",
+    cta: "Start free",
+  },
+  GROWTH: {
+    tag: "For growing businesses",
+    description: "More response drafts and QR codes for a single location.",
+    cta: "Get Growth",
+  },
+  SCALE: {
+    tag: "For multi-location brands",
+    description: "Up to four locations with no caps on response drafts or QR codes.",
+    cta: "Get Scale",
+  },
+};
+
+const tiers = SUBSCRIPTION_PLANS.map((p) => ({
+  name: p.name,
+  plan: p.id,
+  monthly: p.priceMonthly,
+  priceLabel: p.priceLabel,
+  features: p.features,
+  popular: Boolean(p.popular),
+  ...TIER_COPY[p.id],
+}));
 
 const compareRows = [
-  { label: "Locations", starter: "1", growth: "5", enterprise: "Unlimited" },
-  { label: "AI replies", starter: "50 / mo", growth: "Unlimited", enterprise: "Unlimited" },
-  { label: "QR campaigns", starter: "1", growth: "Unlimited", enterprise: "Unlimited" },
-  { label: "Sentiment analysis", starter: "Basic", growth: "Advanced", enterprise: "Advanced + forecasting" },
-  { label: "Local SEO tracking", starter: false, growth: true, enterprise: true },
-  { label: "Custom AI voice", starter: false, growth: true, enterprise: true },
-  { label: "Slack / WhatsApp alerts", starter: false, growth: true, enterprise: true },
-  { label: "SSO / SAML", starter: false, growth: false, enterprise: true },
-  { label: "Audit logs", starter: false, growth: false, enterprise: true },
-  // Removed: "Data residency" and "Uptime SLA (99.9% / 99.95%)" rows. Neither
-  // is implemented — there is a single database host and no formal SLA.
-  { label: "Custom domain & SSL", starter: false, growth: true, enterprise: true },
-  { label: "Support", starter: "Email", growth: "Priority chat", enterprise: "Dedicated success manager" },
+  { label: "Google Business profile connections", free: "1", growth: "1", scale: "4" },
+  { label: "AI-assisted reply drafts / month", free: "10", growth: "50", scale: "Unlimited" },
+  { label: "Feedback QR codes", free: "1", growth: "2", scale: "Unlimited" },
+  { label: "Social connections", free: "Up to 2", growth: "Up to 5", scale: "All" },
+  { label: "Team members", free: "2", growth: "10", scale: "Unlimited" },
+  { label: "Business information and opening hours", free: true, growth: true, scale: true },
+  { label: "Customer feedback inbox", free: true, growth: true, scale: true },
+  { label: "Search and Maps performance", free: true, growth: true, scale: true },
+  { label: "Business posts and media", free: true, growth: true, scale: true },
+  { label: "Support", free: "Email", growth: "Email", scale: "Email" },
 ];
-
 const faqs = [
-  { q: "Do I need a credit card to start?", a: "No. The Starter plan is free and requires only a Google account. You'll only be asked for payment when you upgrade to Growth or above." },
+  { q: "Do I need a credit card to start?", a: "No. The Free plan costs nothing and requires only a Google account. You'll only be asked for payment when you upgrade to Growth or Scale." },
   { q: "Can I change plans or cancel anytime?", a: "Yes. Upgrade, downgrade, or cancel from your dashboard. Cancellation stops the next renewal and you keep access until the end of the period you've already paid for. Fees already paid are not refunded — see our Terms & Conditions." },
-  { q: "How does AI reply pricing work?", a: "Starter includes 50 AI replies per month. Growth and Enterprise are unlimited — no per-reply metering, no throttling." },
-  { q: "Do you offer discounts for agencies?", a: "Yes — agencies managing multiple client locations can get bulk pricing. Reach out via the Contact page." },
-  { q: "Is my customer data safe?", a: "Your Google credentials are encrypted at rest, every workspace is isolated, access is role-based, and privileged actions are recorded in an audit log. AI features process content using third-party AI services — our Privacy Policy sets out exactly what is sent, what we store, and how to delete it." },
-  { q: "What happens after the free trial?", a: "Your account moves to Starter automatically. Nothing is deleted, nothing is charged — you can stay free or upgrade whenever you're ready." },
+  { q: "Is billing monthly or yearly?", a: "All plans are billed monthly. The Free plan is free. Growth is ₹599 per month and Scale is ₹1,499 per month. Prices are exclusive of GST." },
+  { q: "How does response drafting work?", a: "Free includes 10 reply drafts per month, Growth includes 50, and Scale has no monthly cap. Drafts are prepared for you to review and edit. Where AI assistance is enabled it is used; otherwise drafts follow your configured tone and rules. Nothing is published without your approval." },
+  { q: "How do customer feedback invitations work?", a: "Review Hub QR codes open the same neutral feedback page for every customer. Customers write and submit their own experiences. We do not filter customers by rating, write reviews for them, or offer incentives for positive feedback." },
+  { q: "Can agencies manage multiple clients?", a: "Yes. Agencies can manage the client profiles they are authorized to manage, with separate workspaces and role-based access. Contact us to discuss a multi-client setup." },
+  { q: "How is my Google data handled?", a: "Your Google credentials are encrypted at rest, every workspace is isolated, access is role-based, and privileged actions are recorded in an audit log. AI features use the providers listed in our Privacy Policy. You can disconnect Google or request deletion." },
+  { q: "Which plan do I start on?", a: "The one you pick when you sign up. You can stay on Free as long as you like, and upgrade or switch plans anytime from your dashboard." },
 ];
 
-// No money-back guarantee is offered, so nothing here may imply one. The free
-// plan and the trial are how someone evaluates the product before paying; the
-// non-refundable position is stated in the Terms.
+// No money-back guarantee is offered, so nothing here may imply one. The Free
+// plan is how someone evaluates the product before paying.
 const guarantees = [
-  { icon: ShieldCheck, title: "Try before you pay", body: "Start on the free plan or the trial — no card required until you upgrade." },
-  { icon: Zap, title: "Quick setup", body: "Connect Google Business, pick your voice, and you're live." },
-  { icon: HelpCircle, title: "Real humans", body: "Email and chat support from the team that builds the product." },
+  { icon: ShieldCheck, title: "Try before you pay", body: "Start on the Free plan — no card required until you upgrade." },
+  { icon: Zap, title: "Quick setup", body: "Connect your Google Business Profile and set up your locations." },
+  { icon: HelpCircle, title: "Real humans", body: "Email and phone support from the team that builds the product." },
 ];
 
 function Cell({ v }: { v: string | boolean }) {
@@ -56,7 +77,6 @@ function Cell({ v }: { v: string | boolean }) {
 }
 
 export default function PricingPage() {
-  const [yearly, setYearly] = useState(true);
 
   return (
     <div className="relative overflow-x-clip bg-background text-foreground">
@@ -72,15 +92,12 @@ export default function PricingPage() {
             </div>
             <h1 className="mt-6 text-5xl font-bold tracking-tight md:text-6xl">
               Plans that grow with{" "}
-              <span className="text-gradient">your reputation</span>.
+              <span className="text-gradient">your business</span>.
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-lg text-muted-foreground">
-              Start free. Upgrade when you&apos;re winning. No credit card required to begin, no per-seat games, no surprise line items.
+              Start free. Upgrade when you need more. Simple monthly billing,
+              no credit card required to begin, and no surprise line items.
             </p>
-            <div className="mt-8 inline-flex items-center gap-2 rounded-full border border-border bg-card p-1 shadow-soft">
-              <button onClick={() => setYearly(false)} className={"rounded-full px-4 py-1.5 text-sm font-medium transition " + (!yearly ? "bg-foreground text-background" : "text-muted-foreground")}>Monthly</button>
-              <button onClick={() => setYearly(true)} className={"rounded-full px-4 py-1.5 text-sm font-medium transition " + (yearly ? "bg-foreground text-background" : "text-muted-foreground")}>Yearly <span className="text-xs opacity-70">−20%</span></button>
-            </div>
           </div>
         </section>
 
@@ -93,19 +110,13 @@ export default function PricingPage() {
               <div className="mt-1 text-2xl font-bold">{t.name}</div>
               <p className="mt-2 text-sm text-muted-foreground">{t.description}</p>
               <div className="mt-5">
-                {t.monthly === null ? (
-                  <div className="text-4xl font-bold tracking-tight">Custom</div>
-                ) : (
-                  <div className="flex items-end gap-1">
-                    <div className="text-5xl font-bold tracking-tight">₹{(yearly ? t.yearly! : t.monthly).toLocaleString("en-IN")}</div>
-                    <div className="mb-2 text-sm text-muted-foreground">/ month</div>
+                <div className="flex items-end gap-1">
+                  <div className="text-5xl font-bold tracking-tight">
+                    {t.monthly === 0 ? "Free" : "₹" + t.monthly.toLocaleString("en-IN")}
                   </div>
-                )}
-                {t.monthly !== null && yearly && t.monthly > 0 && (
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    Billed yearly · save ₹{((t.monthly - (t.yearly ?? 0)) * 12).toLocaleString("en-IN")} · GST extra
-                  </div>
-                )}
+                  {t.monthly > 0 && <div className="mb-2 text-sm text-muted-foreground">/ month</div>}
+                </div>
+                {t.monthly > 0 && <div className="mt-1 text-xs text-muted-foreground">Billed monthly · GST extra</div>}
               </div>
               <ul className="mt-6 space-y-3 text-sm">
                 {t.features.map((f) => (
@@ -113,7 +124,7 @@ export default function PricingPage() {
                 ))}
               </ul>
               <Link
-                href={t.name === "Enterprise" ? "/contact" : "/auth?mode=signup"}
+                href={`/auth?mode=signup&plan=${t.plan}`}
                 className={"mt-8 inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold transition " + (t.popular ? "bg-foreground text-background hover:-translate-y-0.5" : "border border-border bg-card text-foreground hover:bg-muted")}
               >
                 {t.cta}
@@ -144,18 +155,18 @@ export default function PricingPage() {
                 <thead>
                   <tr className="border-b border-border bg-muted/40">
                     <th className="px-6 py-4 text-left font-semibold">Feature</th>
-                    <th className="px-6 py-4 text-center font-semibold">Starter</th>
+                    <th className="px-6 py-4 text-center font-semibold">Free</th>
                     <th className="px-6 py-4 text-center font-semibold text-primary">Growth</th>
-                    <th className="px-6 py-4 text-center font-semibold">Enterprise</th>
+                    <th className="px-6 py-4 text-center font-semibold">Scale</th>
                   </tr>
                 </thead>
                 <tbody>
                   {compareRows.map((r, i) => (
                     <tr key={r.label} className={i % 2 === 0 ? "border-b border-border/60" : "border-b border-border/60 bg-muted/20"}>
                       <td className="px-6 py-3 font-medium text-foreground/90">{r.label}</td>
-                      <td className="px-6 py-3 text-center"><Cell v={r.starter} /></td>
+                      <td className="px-6 py-3 text-center"><Cell v={r.free} /></td>
                       <td className="px-6 py-3 text-center"><Cell v={r.growth} /></td>
-                      <td className="px-6 py-3 text-center"><Cell v={r.enterprise} /></td>
+                      <td className="px-6 py-3 text-center"><Cell v={r.scale} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -186,13 +197,11 @@ export default function PricingPage() {
         {/* CTA */}
         <section className="mx-auto mt-24 max-w-5xl px-6">
           <div className="ring-gradient rounded-3xl bg-card p-10 text-center shadow-elevated">
-            {/* Trial length comes from TRIAL_DAYS in src/lib/plans.ts, which is 7.
-                The previous copy said 14 days, contradicting both the code and the
-                navbar's "7 Day Free Trial". */}
-            <h2 className="text-3xl font-bold tracking-tight md:text-4xl">Try GReviewPilot free for 7 days.</h2>
-            <p className="mx-auto mt-3 max-w-xl text-muted-foreground">No credit card. Full Growth features. Cancel anytime.</p>
+            {/* New workspaces start on the plan chosen at signup (no trial). */}
+            <h2 className="text-3xl font-bold tracking-tight md:text-4xl">Start GReviewPilot free today.</h2>
+            <p className="mx-auto mt-3 max-w-xl text-muted-foreground">No credit card. Upgrade when you need more.</p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link href="/auth?mode=signup" className="rounded-lg bg-foreground px-5 py-2.5 text-sm font-semibold text-background transition hover:-translate-y-0.5">Start free trial</Link>
+              <Link href="/auth?mode=signup" className="rounded-lg bg-foreground px-5 py-2.5 text-sm font-semibold text-background transition hover:-translate-y-0.5">Start free</Link>
               <Link href="/contact" className="rounded-lg border border-border bg-card px-5 py-2.5 text-sm font-medium text-foreground transition hover:bg-muted">Talk to sales</Link>
             </div>
           </div>

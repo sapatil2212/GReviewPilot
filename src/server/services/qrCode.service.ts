@@ -17,6 +17,7 @@ import { buildGoogleReviewUrl } from "@/server/services/reviewGenerator.service"
 import { resolveGoogleReviewTarget } from "@/server/services/google/reviewLink.service";
 import { extractRequestContext } from "@/server/middleware/requestContext";
 import { env } from "@/server/utils/env";
+import { subscriptionService } from "@/server/services/subscription.service";
 import {
   buildPagedResult,
   parsePagination,
@@ -206,6 +207,7 @@ export const qrCodeService = {
   },
 
   async create(ctx: AuthContext, input: CreateQrInput, req: Request) {
+    await subscriptionService.assertWithinLimit(ctx, "qrCodes");
     // A custom Google-review target is deliberately location-less, so drop
     // any stale locationId the client may still be holding.
     const isCustomReview =

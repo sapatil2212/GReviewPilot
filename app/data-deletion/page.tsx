@@ -4,6 +4,7 @@ import { LegalPage, LegalSection } from "@/components/site/legal-page";
 
 export const metadata: Metadata = {
   title: "Data Deletion",
+  alternates: { canonical: "/data-deletion" },
   description:
     "How to disconnect your Google Business Profile, revoke GReviewPilot's access, and permanently delete your account and data.",
 };
@@ -24,7 +25,7 @@ export default function DataDeletionPage() {
     <LegalPage
       title="Data Deletion"
       intro="Three ways to stop GReviewPilot from accessing your data, and how to have it permanently erased."
-      lastUpdated="2026-08-27"
+      lastUpdated="2026-12-21"
     >
       <LegalSection
         id="disconnect"
@@ -124,8 +125,11 @@ export default function DataDeletionPage() {
           Body: your workspace name and the email address on the account.
         </p>
         <p>
-          We verify the request comes from an account owner, then delete within{" "}
-          <strong>30 days</strong>:
+          We verify the request comes from an account owner before any data is
+          removed. Account deletion is currently handled as a verified request,
+          not an instant self-service purge. Once verified, we process removal
+          of the following and confirm the outcome by email. Contact us for the
+          current processing schedule.
         </p>
         <ul className="list-disc space-y-1.5 pl-5">
           <li>Your user account, workspace, and team members.</li>
@@ -168,8 +172,9 @@ export default function DataDeletionPage() {
             are deleted automatically on a rolling 14-day window.
           </li>
           <li>
-            <strong>Encrypted backups</strong> — expire on their normal cycle
-            within 30 days of deletion.
+            <strong>Encrypted backups</strong> — any backups containing the
+            data expire on their normal cycle. Contact us if you need the
+            current backup retention period.
           </li>
         </ul>
       </LegalSection>

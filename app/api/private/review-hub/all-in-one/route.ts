@@ -5,6 +5,7 @@ import { siteOrigin } from "@/server/review-hub/origin";
 import { hubUrl } from "@/server/review-hub/qr";
 import { allInOneBodySchema } from "@/server/validators/reviewHub.schema";
 import { ok } from "@/server/utils/response";
+import { subscriptionService } from "@/server/services/subscription.service";
 
 export const runtime = "nodejs";
 
@@ -19,6 +20,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   return dashboard("qr:manage", async (ctx) => {
     createLimit(ctx);
+    await subscriptionService.assertWithinLimit(ctx, "qrCodes");
     const input = allInOneBodySchema.parse(await readJson(req));
     const { id, token } = await createAllInOne(ctx, input);
     return ok({ id, token, url: hubUrl(siteOrigin(req), token) }, { message: "QR code created", status: 201 });

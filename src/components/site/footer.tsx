@@ -7,15 +7,13 @@ import { Mail, Phone, MapPin } from "lucide-react";
 // no implementing code, and "AI Business Coach" named replies as AI-generated
 // when the live producer is a deterministic composer.
 const features = [
-  "Review inbox",
-  "Reply drafts",
-  "Sentiment and themes",
-  "Review invitations",
-  "Competitor benchmarking",
-  "Profile performance",
-  "Location websites",
+  "Business Profile Management",
+  "Customer Feedback Management",
+  "Business Performance Insights",
+  "Business Content Management",
+  "Customer Feedback Invitations",
+  "Multi-Location Management",
 ];
-
 // Only real, reachable routes belong here. Google's OAuth verification review
 // includes clicking through the public site, and a policy link that goes to "#"
 // reads as a missing policy — a rejection reason for sensitive scopes.
@@ -31,6 +29,7 @@ const company = [
   { name: "Terms & Conditions", href: "/terms" },
   { name: "Cookie Policy", href: "/cookies" },
   { name: "Data Deletion", href: "/data-deletion" },
+  { name: "Third-Party Disclosure", href: "/google-third-party" },
 ];
 
 export function SiteFooter() {
@@ -139,7 +138,7 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-border pt-6 md:flex-row md:items-center">
+        <div className="mt-12 flex items-center justify-center border-t border-border pt-6 text-center">
           <div className="text-xs text-muted-foreground">
             Copyright © 2026 GReviewPilot All rights reserved. | A product of Brightwave Digital Products LLP.
           </div>

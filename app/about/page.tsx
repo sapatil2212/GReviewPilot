@@ -14,23 +14,48 @@ import { Navbar } from "@/components/site/navbar";
 import { SiteFooter } from "@/components/site/footer";
 
 export const metadata: Metadata = {
-  title: "About",
+  alternates: { canonical: "/about" },
+  title: "About GReviewPilot — Business Profile Management Platform",
   description:
-    "GReviewPilot is on a mission to help every local business build unshakeable trust online with AI-powered reputation management.",
+    "GReviewPilot helps businesses and agencies manage Google Business Profiles, customer feedback, content and performance from one centralized workspace.",
   openGraph: {
-    title: "About — GReviewPilot",
+    title: "About GReviewPilot",
     description:
-      "Meet the team building the AI reputation platform trusted by modern local businesses.",
+      "Business profile management, customer feedback, content workflows and performance insights in one workspace.",
   },
 };
 
 const values = [
-  { icon: Target, title: "Trust, engineered", body: "Reputation isn't a vanity metric — it's revenue. We build with the same care banks use for money." },
-  { icon: Users, title: "Customer-obsessed", body: "Every feature ships from a real merchant conversation. Founders answer every ticket in the first year." },
-  { icon: Rocket, title: "AI that ships work", body: "We don't chase demos. Our AI replies, coaches, and reports so your team compounds, not clicks." },
-  { icon: Shield, title: "Privacy by default", body: "Google credentials are encrypted at rest, workspaces are isolated, and our Privacy Policy states plainly what we access and how to delete it." },
-  { icon: Heart, title: "Empathy first", body: "Behind every review is a human moment. Our AI is tuned to sound like a caring owner, never a bot." },
-  { icon: Zap, title: "Speed compounds", body: "We ship every week. Small, sharp releases beat quarterly redesigns — and merchants feel it." },
+  {
+    icon: Target,
+    title: "Accuracy before claims",
+    body: "We describe what the product does and leave out ranking promises, invented metrics and guarantees we cannot verify.",
+  },
+  {
+    icon: Users,
+    title: "Customer-obsessed",
+    body: "Every feature starts with the day-to-day work of owners, agencies and teams managing real locations.",
+  },
+  {
+    icon: Rocket,
+    title: "Practical AI",
+    body: "AI helps prepare responses and content where enabled. It never writes or submits customer reviews, and people approve what gets published.",
+  },
+  {
+    icon: Shield,
+    title: "Privacy by default",
+    body: "Google credentials are encrypted at rest, workspaces are isolated, and our Privacy Policy explains what we access and how to disconnect.",
+  },
+  {
+    icon: Heart,
+    title: "Honest feedback",
+    body: "Customers should have an equal opportunity to share genuine experiences. We do not filter by satisfaction or offer incentives for reviews.",
+  },
+  {
+    icon: Zap,
+    title: "Built for every location",
+    body: "From one shop to a multi-location agency, the same workspace keeps business information and customer feedback manageable.",
+  },
 ];
 
 // Removed, pending substantiation:
@@ -66,14 +91,15 @@ export default function AboutPage() {
               About GReviewPilot
             </div>
             <h1 className="mt-6 text-5xl font-bold tracking-tight md:text-6xl">
-              We help local businesses win{" "}
-              <span className="text-gradient">the trust economy</span>.
+              Manage your online presence{" "}
+              <span className="text-gradient">with complete control</span>.
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-              We built GReviewPilot because the same pattern shows up
-              everywhere: great service, invisible online. Local businesses earn
-              trust in person and then lose it to an unanswered review. This is
-              the AI companion we thought every storefront deserved.
+              At GReviewPilot, we believe managing your business&apos;s online
+              presence should be simple, transparent and efficient. Our platform
+              brings business profile management, customer feedback, content
+              workflows and performance insights together in one centralized
+              workspace.
             </p>
           </div>
         </section>
@@ -83,13 +109,19 @@ export default function AboutPage() {
           <div>
             <div className="text-sm font-semibold uppercase tracking-wider text-primary">Our mission</div>
             <h2 className="mt-3 text-4xl font-bold tracking-tight">
-              Make world-class reputation<br />a superpower for every merchant.
+              One workspace for business profiles, feedback and performance.
             </h2>
             <p className="mt-5 text-[15px] leading-relaxed text-muted-foreground">
-              Nine out of ten customers read reviews before they walk in. Yet most local businesses are still fighting reputation with spreadsheets, guilt, and a browser tab left open at 11pm.
+              We help businesses and agencies manage multiple locations,
+              understand customer feedback and maintain consistent business
+              information. Day-to-day profile management should not mean
+              juggling separate tools for every location.
             </p>
             <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
-              We&apos;re building the operating system for reputation — one that listens across every channel, replies in your exact voice, and turns every mention into a compounding growth loop.
+              Our goal is to simplify business profile management through
+              practical technology and intelligent tools. GReviewPilot is an
+              independent third-party platform; it is not affiliated with or
+              endorsed by Google.
             </p>
           </div>
           <div className="ring-gradient rounded-3xl bg-card p-8 shadow-elevated">
@@ -107,10 +139,10 @@ export default function AboutPage() {
                 with the capabilities those numbers were attached to, which
                 are verifiable in the product. */}
             <ul className="mt-6 space-y-3 text-sm">
-              <li className="flex justify-between border-b border-border/60 pb-2"><span className="text-muted-foreground">Reviews</span><span className="font-semibold">Synced &amp; answered</span></li>
-              <li className="flex justify-between border-b border-border/60 pb-2"><span className="text-muted-foreground">Replies</span><span className="font-semibold">AI-drafted, you approve</span></li>
-              <li className="flex justify-between border-b border-border/60 pb-2"><span className="text-muted-foreground">Sentiment</span><span className="font-semibold">Tracked by theme</span></li>
-              <li className="flex justify-between"><span className="text-muted-foreground">Locations</span><span className="font-semibold">Managed together</span></li>
+              <li className="flex justify-between border-b border-border/60 pb-2"><span className="text-muted-foreground">Business profiles</span><span className="font-semibold">Managed centrally</span></li>
+              <li className="flex justify-between border-b border-border/60 pb-2"><span className="text-muted-foreground">Responses</span><span className="font-semibold">You review and approve</span></li>
+              <li className="flex justify-between border-b border-border/60 pb-2"><span className="text-muted-foreground">Feedback</span><span className="font-semibold">Monitored by location</span></li>
+              <li className="flex justify-between"><span className="text-muted-foreground">Performance</span><span className="font-semibold">Search and Maps insights</span></li>
             </ul>
           </div>
         </section>
@@ -146,9 +178,9 @@ export default function AboutPage() {
             values) stand on their own, so the page remains balanced. */}
         {/* CTA */}
         <section className="mx-auto mt-24 max-w-4xl px-6 text-center">
-          <h2 className="text-4xl font-bold tracking-tight">Want to build the trust economy with us?</h2>
+          <h2 className="text-4xl font-bold tracking-tight">Ready to simplify profile management?</h2>
           <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
-            We&apos;re hiring across engineering, AI, and customer success. And we&apos;d love to hear from you even if there&apos;s no role open.
+            Tell us how many locations you manage and what you want to run from one workspace. We will help you get set up.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link href="/contact" className="rounded-lg bg-foreground px-5 py-2.5 text-sm font-semibold text-background transition hover:-translate-y-0.5">

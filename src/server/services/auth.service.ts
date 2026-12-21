@@ -28,6 +28,7 @@ import { auditRepository } from "@/server/repositories/audit.repository";
 import { tenantService } from "./tenant.service";
 import { sessionService } from "./session.service";
 import { otpService } from "./otp.service";
+import { platformService } from "./platform.service";
 import { emailService } from "@/server/email/email.service";
 import {
   DUMMY_PASSWORD_HASH,
@@ -55,7 +56,6 @@ import {
   type ActivatablePlan,
   isTrialExpired,
   readTenantMeta,
-  trialEndsAtFrom,
 } from "@/server/utils/trial";
 
 
@@ -72,12 +72,32 @@ export function isSignupIncomplete(metadata: unknown): boolean {
   return (metadata as Record<string, unknown>).signupIncomplete === true;
 }
 
+/**
+ * Tenant fields for a plan chosen on the signup form. The workspace starts
+ * directly on that plan (no trial), with the same 30-day period that a
+ * dashboard plan change sets. There is no payment gateway, so nothing is
+ * charged here.
+ */
+function signupPlanFields(plan: "STARTER" | "GROWTH" | "SCALE", now: Date) {
+  return {
+    plan: TenantPlan[plan],
+    status: TenantStatus.ACTIVE,
+    billingStatus: BillingStatus.ACTIVE,
+    subscriptionStartAt: now,
+    subscriptionEndAt: new Date(now.getTime() + 30 * 86_400_000),
+  };
+}
+
 export const authService = {
   // ============================================================
   // SIGNUP OTP (Step 2.5 of the wizard)
   // Uniform response — never leaks whether the address is registered.
   // ============================================================
   async requestSignupOtp(email: string, request?: Request | Headers | null) {
+    const { settings } = await platformService.getSettings();
+    if (settings.allowSignups === false) {
+      throw new ForbiddenError("New self-serve signups are currently paused. Please contact support.");
+    }
     const normalized = email.toLowerCase();
     const ctx = request ? extractRequestContext(request) : null;
     const existing = await userRepository.findByEmail(normalized);
@@ -115,6 +135,11 @@ export const authService = {
    * already prove control of the mailbox via the OTP.
    */
   async signup(input: SignupInput, request?: Request | Headers | null) {
+    const { settings } = await platformService.getSettings();
+    if (settings.allowSignups === false) {
+      throw new ForbiddenError("New self-serve signups are currently paused. Please contact support.");
+    }
+    const trialDays = Math.max(1, Number(settings.defaultTrialDays) || 7);
     const email = input.email.toLowerCase();
 
     // 1) Verify OTP first — cheap failure path, no side effects.
@@ -138,11 +163,15 @@ export const authService = {
         data: {
           name: input.businessName,
           slug,
-          plan: TenantPlan.TRIAL,
-          status: TenantStatus.TRIAL,
-          billingStatus: BillingStatus.TRIALING,
-          trialStartAt: now,
-          trialEndsAt: trialEndsAtFrom(now),
+          ...(input.plan
+            ? signupPlanFields(input.plan, now)
+            : {
+                plan: TenantPlan.TRIAL,
+                status: TenantStatus.TRIAL,
+                billingStatus: BillingStatus.TRIALING,
+                trialStartAt: now,
+                trialEndsAt: new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000),
+              }),
           website: input.businessWebsite ?? null,
           phone: input.businessPhone ?? null,
         },
@@ -228,6 +257,7 @@ export const authService = {
         category: input.category,
         locations: input.locations,
         achieve: input.achieve,
+        plan: input.plan ?? null,
         completedAt: new Date().toISOString(),
       },
     };
@@ -244,6 +274,11 @@ export const authService = {
           phone: input.businessPhone ?? null,
           industry: input.category,
           metadata: nextMetadata,
+          // The provisional Google workspace starts on TRIAL; the plan picked
+          // on the form replaces it.
+          ...(input.plan
+            ? { ...signupPlanFields(input.plan, new Date()), trialStartAt: null, trialEndsAt: null }
+            : {}),
         },
       });
       await tx.user.update({
@@ -532,7 +567,10 @@ export const authService = {
       );
     }
 
-    if (isTrialExpired(tenant)) {
+    // Billing gates apply to tenant users only. A super admin may sit in any
+    // tenant (e.g. an account first created by a normal signup and later
+    // promoted), and its access must not depend on that tenant's trial.
+    if (user.role !== UserRole.SUPER_ADMIN && isTrialExpired(tenant)) {
       throw new AppError(
         "TRIAL_ENDED",
         "Your free trial has ended. Subscribe to a plan to continue.",

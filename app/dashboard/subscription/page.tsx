@@ -13,15 +13,15 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { useApi } from "@/lib/api/useApi";
 import { subscriptionApi } from "@/lib/api/subscription";
-import { LIMIT_LABELS, PLAN_LIMITS, PLAN_RANK, type PlanId } from "@/lib/plans";
+import { LIMIT_LABELS, PLAN_LIMITS, PLAN_NAMES, PLAN_RANK, type PlanId } from "@/lib/plans";
 import { ApiClientError } from "@/lib/fetcher";
 
 type ChangeablePlan = "STARTER" | "GROWTH" | "SCALE" | "ENTERPRISE";
 
 const PLAN_CARDS: Array<{ id: ChangeablePlan; name: string; price: string; blurb: string }> = [
-  { id: "STARTER", name: "Starter", price: "Free", blurb: "One location, the essentials." },
-  { id: "GROWTH", name: "Growth", price: "₹4,999/mo", blurb: "Up to 5 locations, unlimited AI." },
-  { id: "SCALE", name: "Scale", price: "Custom", blurb: "Unlimited locations & team." },
+  { id: "STARTER", name: "Free", price: "Free", blurb: "One Google profile, the essentials." },
+  { id: "GROWTH", name: "Growth", price: "₹599/mo", blurb: "50 AI replies, 2 QR codes." },
+  { id: "SCALE", name: "Scale", price: "₹1,499/mo", blurb: "4 Google profiles, unlimited AI & QR." },
   { id: "ENTERPRISE", name: "Enterprise", price: "Contact us", blurb: "Custom AI voice, SSO, SLA." },
 ];
 
@@ -34,7 +34,7 @@ export default function SubscriptionPage() {
     try {
       await subscriptionApi.changePlan(plan);
       await summary.refresh();
-      toast.success(`Switched to ${plan}`);
+      toast.success(`Switched to the ${PLAN_NAMES[plan]} plan`);
     } catch (err) {
       toast.error(err instanceof ApiClientError ? err.message : "Could not change plan");
     } finally {
@@ -86,7 +86,7 @@ export default function SubscriptionPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <Zap className="h-4 w-4 text-blue-500" />
-                  <span className="text-lg font-bold text-slate-900">{s.plan} plan</span>
+                  <span className="text-lg font-bold text-slate-900">{PLAN_NAMES[s.plan] ?? s.plan} plan</span>
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{s.billingStatus}</span>
                 </div>
                 <p className="mt-0.5 text-[11px] text-slate-500">

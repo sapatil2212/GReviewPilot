@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Subscription service (no payment).
  *
  * Owns plan limits enforcement, usage metering, and self-serve plan changes.
@@ -11,7 +11,8 @@ import { prisma } from "@/server/db/prisma";
 import { tenantRepository } from "@/server/repositories/tenant.repository";
 import { auditRepository } from "@/server/repositories/audit.repository";
 import { notificationService } from "@/server/services/notification.service";
-import { PLAN_LIMITS, PLAN_RANK, type PlanId, type PlanLimits } from "@/lib/plans";
+import { sanitizeSocialLinks } from "@/lib/review-hub/social-platforms";
+import { PLAN_LIMITS, PLAN_NAMES, PLAN_RANK, type PlanId, type PlanLimits } from "@/lib/plans";
 import { ValidationError, NotFoundError } from "@/server/utils/errors";
 import type { AuthContext } from "@/server/auth/requireSession";
 
@@ -30,20 +31,34 @@ function startOfMonth(): Date {
 
 async function currentUsage(tenantId: string): Promise<Record<MeteredResource, number>> {
   const monthStart = startOfMonth();
-  const [locations, teamMembers, aiReplies, campaigns] = await Promise.all([
+  const [locations, teamMembers, aiReplies, campaigns, legacyQr, rvQr, rvHubQr, businesses] = await Promise.all([
     prisma.location.count({ where: { tenantId, deletedAt: null } }),
     prisma.user.count({ where: { tenantId, status: { not: "DELETED" } } }),
     prisma.aiReplyDraft.count({ where: { tenantId, createdAt: { gte: monthStart } } }),
     prisma.reviewCampaign.count({ where: { tenantId, createdAt: { gte: monthStart } } }),
+    prisma.qrCode.count({ where: { tenantId } }),
+    prisma.rvQrCode.count({ where: { tenantId, deletedAt: null } }),
+    prisma.rvAllInOneQr.count({ where: { tenantId, deletedAt: null } }),
+    prisma.rvBusiness.findMany({ where: { tenantId, deletedAt: null }, select: { socialLinks: true } }),
   ]);
-  return { locations, teamMembers, aiRepliesPerMonth: aiReplies, campaignsPerMonth: campaigns };
+  const socialConnections = businesses.reduce((m, b) => Math.max(m, sanitizeSocialLinks(b.socialLinks).length), 0);
+  return {
+    locations,
+    teamMembers,
+    aiRepliesPerMonth: aiReplies,
+    campaignsPerMonth: campaigns,
+    qrCodes: legacyQr + rvQr + rvHubQr,
+    socialConnections,
+  };
 }
 
 const RESOURCE_LABELS: Record<MeteredResource, string> = {
-  locations: "locations",
+  locations: "Google Business profiles",
   teamMembers: "team members",
   aiRepliesPerMonth: "AI replies this month",
   campaignsPerMonth: "campaigns this month",
+  qrCodes: "QR codes",
+  socialConnections: "social connections",
 };
 
 export const subscriptionService = {
@@ -98,7 +113,7 @@ export const subscriptionService = {
         type: NotificationType.USAGE_LIMIT,
         level: NotificationLevel.WARNING,
         title: "Plan limit reached",
-        body: `You've reached your ${RESOURCE_LABELS[resource]} limit (${limit}) on the ${tenant.plan} plan. Upgrade to add more.`,
+        body: `You've reached your ${RESOURCE_LABELS[resource]} limit (${limit}) on the ${PLAN_NAMES[tenant.plan as PlanId] ?? tenant.plan} plan. Upgrade to add more.`,
         link: "/dashboard/subscription",
         dedupeKey: `usage:${ctx.tenantId}:${resource}:${startOfMonth().toISOString().slice(0, 7)}`,
       });
@@ -107,6 +122,20 @@ export const subscriptionService = {
         { limitReached: resource },
       );
     }
+  },
+
+  /** Throw if a single business profile would carry more social links than the plan allows. */
+  async assertSocialLinksWithinLimit(ctx: AuthContext, count: number): Promise<void> {
+    const tenant = await tenantRepository.findById(ctx.tenantId);
+    if (!tenant) return;
+    const limit = limitsFor(tenant.plan).socialConnections;
+    if (limit === null || count <= limit) return;
+    const message = `Your ${PLAN_NAMES[tenant.plan as PlanId] ?? tenant.plan} plan allows up to ${limit} social links per business. Remove some or upgrade your plan.`;
+    throw new ValidationError(message, {
+      limitReached: "socialConnections",
+      field: "socialLinks",
+      fields: { socialLinks: message },
+    });
   },
 
   async changePlan(ctx: AuthContext, plan: PlanId) {

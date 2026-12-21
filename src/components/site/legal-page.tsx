@@ -36,6 +36,8 @@ export function LegalPage({
             <p className="mt-3 text-sm text-muted-foreground">
               Last updated:{" "}
               <time dateTime={lastUpdated}>{lastUpdated}</time>
+              {" · "}
+              A product of Brightwave Digital Products LLP.
             </p>
           </div>
         </section>

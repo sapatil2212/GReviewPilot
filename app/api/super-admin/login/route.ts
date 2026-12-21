@@ -6,9 +6,10 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { env } from "@/server/utils/env";
+import { signIn } from "@/server/auth/handlers";
 import { authService } from "@/server/services/auth.service";
-import { ok, fail, handleError } from "@/server/utils/response";
-import { UnauthorizedError } from "@/server/utils/errors";
+import { ok, handleError } from "@/server/utils/response";
+import { AppError, UnauthorizedError } from "@/server/utils/errors";
 
 export const runtime = "nodejs";
 
@@ -39,6 +40,17 @@ export async function POST(req: NextRequest) {
     const user = await authService.ensureSuperAdminUser();
     if (!user) {
       throw new UnauthorizedError("SUPER_ADMIN_PROVISION_FAILED", "Failed to provision Super Admin account");
+    }
+
+    // Establish NextAuth session server-side so the session cookie is returned directly
+    const result = await signIn("credentials", {
+      email: user.email,
+      password: parsed.password,
+      redirect: false,
+    });
+
+    if (!result || (typeof result === "object" && "error" in result && result.error)) {
+      throw new AppError("INTERNAL_ERROR", "Could not establish Super Admin session", 500);
     }
 
     return ok(

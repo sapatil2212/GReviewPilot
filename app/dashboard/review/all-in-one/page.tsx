@@ -16,6 +16,7 @@ import { QrCard } from "@/components/review-hub/qr-card";
 import { copyText, printPoster, shareLink } from "@/components/review-hub/qr-actions";
 import { ErrorPanel, ListSkeleton, PrimaryButton } from "@/components/review-hub/ui";
 import { CreateAllInOneDialog } from "./_components/create-all-in-one";
+import { PlanLimitNotice, usePlanUsage } from "@/components/dashboard/plan-limit";
 
 const SECTION_LABEL = { booking: "Booking", review: "Google review", social: "Social links" } as const;
 
@@ -28,6 +29,8 @@ export default function AllInOnePage() {
   const businesses = useApi(() => reviewHubApi.businesses.list(), []);
   const options = useApi(() => reviewHubApi.allInOne.options(), []);
   const [createOpen, setCreateOpen] = useState(false);
+  const plan = usePlanUsage();
+  const qrLimitReached = plan.atLimit("qrCodes");
   const [toDelete, setToDelete] = useState<RvAllInOneDto | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -40,6 +43,7 @@ export default function AllInOnePage() {
       await reviewHubApi.allInOne.remove(toDelete.id);
       toast.success("QR code deleted");
       await list.refresh();
+      void plan.refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Delete failed");
     } finally {
@@ -50,6 +54,8 @@ export default function AllInOnePage() {
 
   const newButton = (
     <PrimaryButton
+      disabled={qrLimitReached}
+      title={qrLimitReached ? "QR code limit reached for your plan" : undefined}
       onClick={() => {
         if (activeBusinesses.length === 0) toast.error("Add a business first.");
         else setCreateOpen(true);
@@ -67,6 +73,7 @@ export default function AllInOnePage() {
         breadcrumbs={[{ label: "Review" }, { label: "All-in-One QR" }]}
         actions={newButton}
       />
+      <PlanLimitNotice usage={plan} resource="qrCodes" noun="QR codes" className="mb-3" />
 
       {list.loading && !list.data ? (
         <ListSkeleton />
@@ -144,7 +151,10 @@ export default function AllInOnePage() {
         businesses={activeBusinesses}
         bookingAvailable={Boolean(options.data?.booking)}
         onClose={() => setCreateOpen(false)}
-        onCreated={() => void list.refresh()}
+        onCreated={() => {
+          void list.refresh();
+          void plan.refresh();
+        }}
       />
       <ConfirmDialog
         open={!!toDelete}

@@ -5,6 +5,7 @@ import { businessBodySchema } from "@/server/validators/reviewHub.schema";
 import { siteOrigin } from "@/server/review-hub/origin";
 import { reviewUrl } from "@/server/review-hub/qr";
 import { ok } from "@/server/utils/response";
+import { subscriptionService } from "@/server/services/subscription.service";
 
 export const runtime = "nodejs";
 
@@ -19,6 +20,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   return dashboard("qr:manage", async (ctx) => {
     const input = businessBodySchema.parse(await readJson(req));
+    await subscriptionService.assertSocialLinksWithinLimit(ctx, input.socialLinks?.length ?? 0);
     return ok(await businessService.create(ctx, input), { message: "Business created", status: 201 });
   });
 }

@@ -85,13 +85,13 @@ export default function ContactPage() {
               Get in touch
             </div>
             <h1 className="mt-6 text-5xl font-bold tracking-tight md:text-6xl">
-              Let&apos;s build your{" "}
-              <span className="text-gradient">reputation engine</span>.
+              Let&apos;s talk about your{" "}
+              <span className="text-gradient">business profiles</span>.
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-lg text-muted-foreground">
-              Tell us about your business. Whether you run one café or five
-              hundred showrooms, we&apos;ll show you exactly how GReviewPilot turns
-              reviews into revenue.
+              Tell us about your business. Whether you manage one location or hundreds,
+              we will show you how GReviewPilot brings business profiles,
+              customer feedback, content and performance into one workspace.
             </p>
           </div>
         </section>
@@ -103,7 +103,7 @@ export default function ContactPage() {
             className="rounded-3xl border border-border bg-card p-8 shadow-elevated"
           >
             <h2 className="text-2xl font-bold tracking-tight">Send us a message</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Fill this in and we&apos;ll get back within one business day.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Fill this in and our team will get back to you.</p>
 
             {sent ? (
               <div className="mt-6 rounded-xl border border-primary/30 bg-primary/5 p-8 text-center">

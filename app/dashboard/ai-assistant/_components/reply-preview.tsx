@@ -27,6 +27,7 @@ import { Field, Textarea, Input } from "@/components/dashboard/field";
 import { aiReplyApi, type GeneratedDraftDto } from "@/lib/api/ai";
 import { ApiClientError } from "@/lib/fetcher";
 import { cn } from "@/lib/utils";
+import { PlanLimitNotice, usePlanUsage } from "@/components/dashboard/plan-limit";
 
 /** Example reviews, so testing does not start from a blank box. */
 const SAMPLES: Array<{ label: string; rating: number; comment: string; name: string }> = [
@@ -63,6 +64,8 @@ export function ReplyPreview({ ready }: { ready: boolean }) {
   const [draft, setDraft] = useState<GeneratedDraftDto | null>(null);
   const [busy, setBusy] = useState(false);
   const [showWhy, setShowWhy] = useState(false);
+  const plan = usePlanUsage();
+  const aiLimitReached = plan.atLimit("aiRepliesPerMonth");
 
   const run = async () => {
     setBusy(true);
@@ -101,6 +104,7 @@ export function ReplyPreview({ ready }: { ready: boolean }) {
           Write a review the way a customer might, and see what your business would say back.
           Nothing here is saved or published.
         </p>
+        <PlanLimitNotice usage={plan} resource="aiRepliesPerMonth" noun="AI replies this month" className="mt-2" />
       </header>
 
       <div className="grid gap-5 p-5 lg:grid-cols-2">
@@ -157,7 +161,7 @@ export function ReplyPreview({ ready }: { ready: boolean }) {
           <button
             type="button"
             onClick={() => void run()}
-            disabled={busy || !ready}
+            disabled={busy || !ready || aiLimitReached}
             title={ready ? undefined : "Finish the required setup steps first"}
             className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
           >

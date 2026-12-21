@@ -110,11 +110,13 @@ export function AppSidebar({ isOpenMobile, onCloseMobile }: AppSidebarProps) {
 
         {/* Navigation */}
         <nav className="scrollbar-hover scrollbar-hover-dark flex-1 space-y-4 overflow-y-auto overscroll-contain py-3 pl-3 pr-1">
-          {NAV_SECTIONS.map((section) => (
-            <div key={section.label}>
-              <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                {section.label}
-              </div>
+          {NAV_SECTIONS.map((section, si) => (
+            <div key={section.label ?? `group-${si}`}>
+              {section.label && (
+                <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  {section.label}
+                </div>
+              )}
               <div className="space-y-0.5">
                 {section.items.map((item) => {
                   const Icon = item.icon;

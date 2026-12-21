@@ -6,16 +6,11 @@ import {
   Users,
   MessageSquare,
   Globe2,
-  Share2,
-  QrCode,
   Sparkles,
   Database,
   Activity,
-  CheckCircle2,
-  AlertTriangle,
   RefreshCw,
   TrendingUp,
-  ArrowUpRight,
   Shield,
   Bot,
 } from "lucide-react";
@@ -49,6 +44,8 @@ interface StatsData {
     totalQrScans: number;
     totalSites: number;
     totalAiReplies: number;
+    openSupportTickets?: number;
+    expiringSoonCount?: number;
   };
   tenantsByStatus: Record<string, number>;
   tenantsByPlan: Record<string, number>;
@@ -85,7 +82,7 @@ export default function SuperAdminOverviewPage() {
   const fetchStats = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/super-admin/stats");
+      const res = await fetch("/api/super-admin/stats", { cache: "no-store" });
       const json = await res.json();
       if (json.success) {
         setData(json.data);
@@ -301,31 +298,37 @@ export default function SuperAdminOverviewPage() {
           </div>
 
           <div className="h-56 w-full my-4">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={sentimentPieData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={50}
-                  outerRadius={80}
-                  paddingAngle={5}
-                  dataKey="value"
-                >
-                  {sentimentPieData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={SENTIMENT_COLORS[index % SENTIMENT_COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#0f172a",
-                    borderColor: "#334155",
-                    borderRadius: "12px",
-                    color: "#fff",
-                  }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
+            {sentimentPieData.length === 0 ? (
+              <div className="flex h-full items-center justify-center text-xs text-slate-500">
+                No review sentiment data synced yet.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={sentimentPieData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={50}
+                    outerRadius={80}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {sentimentPieData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={SENTIMENT_COLORS[index % SENTIMENT_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#0f172a",
+                      borderColor: "#334155",
+                      borderRadius: "12px",
+                      color: "#fff",
+                    }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-xs">
@@ -419,10 +422,20 @@ export default function SuperAdminOverviewPage() {
             <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs">
               <div className="flex items-center gap-2.5">
                 <Shield className="h-4 w-4 text-emerald-400" />
-                <span className="font-medium text-slate-200">SSL & Custom Domain Engine</span>
+                <span className="font-medium text-slate-200">SSL &amp; Custom Domain Engine</span>
               </div>
               <span className="rounded-full bg-emerald-500/20 text-emerald-400 px-2 py-0.5 font-semibold text-[10px]">
                 MODE: {stats.systemServices.sslProvisioning.mode.toUpperCase()}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs">
+              <div className="flex items-center gap-2.5">
+                <Activity className="h-4 w-4 text-indigo-400" />
+                <span className="font-medium text-slate-200">Email / SMTP Gateway</span>
+              </div>
+              <span className="rounded-full bg-indigo-500/20 text-indigo-300 px-2 py-0.5 font-semibold text-[10px]">
+                {stats.systemServices.smtp.status}
               </span>
             </div>
           </div>

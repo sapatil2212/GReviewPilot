@@ -7,33 +7,17 @@
  */
 
 import {
-  BarChart3,
   Building2,
   CreditCard,
-  DatabaseBackup,
-  FileBarChart,
-  FolderOpen,
-  Gauge,
   Globe,
-  Image as ImageIcon,
   LifeBuoy,
   LayoutDashboard,
-  Lightbulb,
-  Megaphone,
-  MessageSquareWarning,
-  Plug,
   QrCode,
-  Rocket,
-  Send,
   ScanQrCode,
   Settings,
   Share2,
   Sparkles,
   Store,
-  Star,
-  TrendingUp,
-  Users,
-  Wand2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -47,21 +31,22 @@ export interface NavItem {
 }
 
 export interface NavSection {
-  label: string;
+  /** Heading shown above the group. Omit for an unlabelled group. */
+  label?: string;
   items: NavItem[];
 }
 
+/*
+ * Pages removed from the sidebar (reviews, private feedback, analytics,
+ * reports, leads, AI growth/competitors/funnel/insights/content, campaigns,
+ * Google posts, team, media, Google Business, backup, the old Business
+ * Profile page) still exist and are reachable by URL. Only their menu entries
+ * were taken out.
+ */
 export const NAV_SECTIONS: NavSection[] = [
   {
     label: "Overview",
-    items: [
-      { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-      { href: "/dashboard/reviews", label: "Reviews", icon: Star },
-      { href: "/dashboard/reviews/feedback", label: "Private Feedback", icon: MessageSquareWarning },
-      { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
-      { href: "/dashboard/reports", label: "Reports", icon: FileBarChart },
-      { href: "/dashboard/requests", label: "Leads", icon: Send, badge: "New" },
-    ],
+    items: [{ href: "/dashboard", label: "Overview", icon: LayoutDashboard }],
   },
   {
     label: "Review",
@@ -72,15 +57,7 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    label: "AI Tools",
     items: [
-      { href: "/dashboard/growth", label: "AI Growth", icon: Gauge, badge: "New" },
-      { href: "/dashboard/competitors", label: "Competitors", icon: TrendingUp },
-      { href: "/dashboard/reviews/funnel", label: "AI Review Funnel", icon: Sparkles },
-      { href: "/dashboard/insights", label: "AI Review Insights", icon: Lightbulb },
-      { href: "/dashboard/content", label: "AI Content Studio", icon: Wand2 },
-      { href: "/dashboard/campaigns", label: "Review Campaigns", icon: Rocket },
-      { href: "/dashboard/posts", label: "Google Posts", icon: Megaphone },
       {
         href: "/dashboard/website",
         label: "AI Website Builder",
@@ -90,44 +67,13 @@ export const NAV_SECTIONS: NavSection[] = [
         // registered here to keep this item highlighted while editing.
         match: ["/dashboard/website", "/builder"],
       },
-    ],
-  },
-  {
-    label: "Workspace",
-    items: [
-      {
-        href: "/dashboard/business",
-        label: "Business Profile",
-        icon: Building2,
-      },
       {
         href: "/dashboard/locations",
-        label: "Locations",
-        icon: FolderOpen,
+        label: "Business Profile",
+        icon: Building2,
         match: ["/dashboard/locations"],
       },
-      {
-        href: "/dashboard/team",
-        label: "Team",
-        icon: Users,
-        match: ["/dashboard/team"],
-      },
-      {
-        href: "/dashboard/qr",
-        label: "QR Codes",
-        icon: QrCode,
-      },
-      {
-        href: "/dashboard/media",
-        label: "Media Library",
-        icon: ImageIcon,
-      },
-      {
-        href: "/dashboard/integrations/google",
-        label: "Google Business",
-        icon: Plug,
-        match: ["/dashboard/integrations"],
-      },
+      { href: "/dashboard/qr", label: "QR Codes", icon: QrCode },
     ],
   },
   {
@@ -135,17 +81,11 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: "/dashboard/subscription", label: "Subscription", icon: CreditCard },
       { href: "/dashboard/support", label: "Support", icon: LifeBuoy },
-      { href: "/dashboard/backup", label: "Backup & Restore", icon: DatabaseBackup },
-      {
-        href: "/dashboard/ai-assistant",
-        label: "AI Reply Assistant",
-        icon: Sparkles,
-      },
+      { href: "/dashboard/ai-assistant", label: "AI Reply Assistant", icon: Sparkles },
       { href: "/dashboard/settings", label: "Settings", icon: Settings },
     ],
   },
 ];
-
 /** Flat list of every registered nav item, used to resolve the most
  * specific match when routes are nested (e.g. "/dashboard/reviews" vs
  * "/dashboard/reviews/funnel" are separate sidebar entries — only the

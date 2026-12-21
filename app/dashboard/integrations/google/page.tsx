@@ -10,6 +10,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { toast } from "sonner";
 import {
   AlertCircle,
@@ -320,6 +321,14 @@ function GoogleBusinessContent() {
       />
 
       {/* Method selector cards */}
+      <p className="mb-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11.5px] text-slate-600">
+        GReviewPilot is an independent third-party platform, not a Google
+        product. You must own or be authorized to manage any profile you
+        connect.{" "}
+        <Link href="/google-third-party" target="_blank" className="font-semibold text-blue-600 hover:underline">
+          How third-party access works
+        </Link>
+      </p>
       <div className="mb-5 grid gap-3 md:grid-cols-2">
         <MethodCard
           selected={method === "quick"}

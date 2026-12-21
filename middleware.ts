@@ -39,7 +39,10 @@ const PROTECTED_PREFIXES = [
 const AUTH_PAGE = "/auth";
 const SUPER_ADMIN_LOGIN = "/super-admin/login";
 const PUBLIC_EXCEPTIONS = [
-  "/super-admin/login",
+  SUPER_ADMIN_LOGIN,
+  // The credential check must be reachable without a session; it performs
+  // its own validation and returns JSON.
+  "/api/super-admin/login",
 ];
 
 /**
@@ -150,35 +153,59 @@ export async function middleware(req: NextRequest) {
   // ---------------------------------------------------------------
   // 2. Auth gate
   // ---------------------------------------------------------------
-  if (!isProtected(pathname)) {
+  if (!isProtected(pathname) || PUBLIC_EXCEPTIONS.includes(pathname)) {
     return NextResponse.next();
   }
 
-  const token = await getToken({
-    req,
-    secret: process.env.AUTH_SECRET,
-    // Support both dev and prod cookie names.
-    cookieName:
-      process.env.NODE_ENV === "production"
-        ? "__Secure-authjs.session-token"
-        : "authjs.session-token",
-    // Auth.js v5 encrypts by default.
-    salt:
-      process.env.NODE_ENV === "production"
-        ? "__Secure-authjs.session-token"
-        : "authjs.session-token",
-  });
+  const candidateCookies = [
+    "__Secure-authjs.session-token",
+    "authjs.session-token",
+  ] as const;
+
+  let token: Awaited<ReturnType<typeof getToken>> = null;
+  for (const name of candidateCookies) {
+    if (!req.cookies.has(name) && !req.cookies.has(`${name}.0`)) continue;
+    token = await getToken({
+      req,
+      secret: process.env.AUTH_SECRET,
+      cookieName: name,
+      salt: name,
+    });
+    if (token) break;
+  }
 
   // Shape check — must have our custom claims.
+  const typedToken = token as { sub?: unknown; tid?: unknown; sid?: unknown; role?: unknown } | null;
   const isValid =
-    !!token &&
-    typeof (token as { sub?: unknown }).sub === "string" &&
-    typeof (token as { tid?: unknown }).tid === "string" &&
-    typeof (token as { sid?: unknown }).sid === "string";
+    !!typedToken &&
+    typeof typedToken.sub === "string" &&
+    typeof typedToken.tid === "string" &&
+    typeof typedToken.sid === "string";
 
-  if (!isValid) {
+  const isSuperAdminPath =
+    pathname === "/super-admin" || pathname.startsWith("/super-admin/");
+  const isSuperAdminApi =
+    pathname === "/api/super-admin" || pathname.startsWith("/api/super-admin/");
+
+  if (isSuperAdminApi) {
+    if (!isValid) {
+      return NextResponse.json(
+        { success: false, error: { code: "UNAUTHENTICATED", message: "Super Admin authentication required" } },
+        { status: 401 },
+      );
+    }
+    if (typedToken.role !== "SUPER_ADMIN") {
+      return NextResponse.json(
+        { success: false, error: { code: "FORBIDDEN", message: "Super Admin role required" } },
+        { status: 403 },
+      );
+    }
+    return NextResponse.next();
+  }
+
+  if (!isValid || (isSuperAdminPath && typedToken.role !== "SUPER_ADMIN")) {
     const url = req.nextUrl.clone();
-    url.pathname = pathname.startsWith("/super-admin") ? "/super-admin/login" : AUTH_PAGE;
+    url.pathname = isSuperAdminPath ? "/super-admin/login" : AUTH_PAGE;
     url.search = "";
     url.searchParams.set("callbackUrl", pathname + search);
     return NextResponse.redirect(url);

@@ -19,6 +19,7 @@ import { auditRepository } from "@/server/repositories/audit.repository";
 import { locationRepository } from "@/server/repositories/location.repository";
 import { resolvePlace } from "./placeId.service";
 import { reviewContextService } from "@/server/services/reviewContext.service";
+import { subscriptionService } from "@/server/services/subscription.service";
 import { extractRequestContext } from "@/server/middleware/requestContext";
 import { slugify } from "@/server/utils/tokens";
 import {
@@ -95,7 +96,8 @@ export const quickConnectService = {
       return { location: updated, resolved };
     }
 
-    // mode === "new"
+    // mode === "new" — creates a location, so it counts against the plan.
+    await subscriptionService.assertWithinLimit(ctx, "locations");
     if (clash) {
       throw new ConflictError(
         "CONFLICT",

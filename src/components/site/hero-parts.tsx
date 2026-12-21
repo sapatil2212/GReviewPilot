@@ -5,10 +5,12 @@ import {
   QrCode,
   MessageSquare,
   BarChart3,
-  MapPin,
   Inbox,
   PenLine,
   CheckCircle2,
+  Building2,
+  Megaphone,
+  Users,
 } from "lucide-react";
 import { useInView } from "@/lib/hooks";
 
@@ -389,49 +391,48 @@ const COMPETITOR_HOVER_ACCENT = "from-primary/15 via-primary/10 to-secondary/15"
  */
 export const FEATURES = [
   {
-    icon: Inbox,
-    title: "One review inbox",
-    desc: "Reviews from every connected Google location land in a single list you can filter, search, and assign.",
+    icon: Building2,
+    title: "Business Profile Management",
+    desc: "Manage connected Google Business Profiles, locations, opening hours and business details from one central workspace.",
     accent: COMPETITOR_HOVER_ACCENT,
     tag: "All locations",
   },
   {
-    icon: PenLine,
-    title: "Reply drafts you control",
-    desc: "Each review gets a starting draft built from your tone, greeting, sign-off, and the phrases you never want used. You edit it, then publish to Google.",
+    icon: Inbox,
+    title: "Customer Feedback Management",
+    desc: "Monitor reviews in one inbox, prepare responses with AI assistance where enabled, and publish only after you approve them.",
     accent: COMPETITOR_HOVER_ACCENT,
     tag: "You approve",
   },
   {
     icon: BarChart3,
-    title: "Sentiment and themes",
-    desc: "Reviews are scored and tagged so you can see what customers keep praising and what keeps going wrong.",
-    accent: COMPETITOR_HOVER_ACCENT,
-    tag: "Per review",
-  },
-  {
-    icon: QrCode,
-    title: "Review invitations",
-    desc: "Printable QR codes and email invitations that point customers to your Google review page, with scan and click counts per campaign.",
-    accent: COMPETITOR_HOVER_ACCENT,
-    tag: "QR and email",
-  },
-  {
-    icon: TrendingUp,
-    title: "Competitor benchmarking",
-    desc: "Add nearby businesses and compare your rating and review count against theirs.",
-    accent: COMPETITOR_HOVER_ACCENT,
-    tag: "Up to 25",
-  },
-  {
-    icon: MapPin,
-    title: "Profile performance",
-    desc: "How often each location appears on Google Search and Maps, plus calls and website clicks from your profile.",
+    title: "Business Performance Insights",
+    desc: "See Search and Maps visibility, calls, website clicks and direction requests, with reporting for each location.",
     accent: COMPETITOR_HOVER_ACCENT,
     tag: "Search and Maps",
   },
+  {
+    icon: Megaphone,
+    title: "Business Content Management",
+    desc: "Create and schedule Google Business Profile posts, manage photos and media, and publish when you are ready.",
+    accent: COMPETITOR_HOVER_ACCENT,
+    tag: "Posts and media",
+  },
+  {
+    icon: QrCode,
+    title: "Customer Feedback Invitations",
+    desc: "Review Hub QR codes give every customer the same neutral feedback page. Customers write and submit their own experience, with no rating filter or incentive.",
+    accent: COMPETITOR_HOVER_ACCENT,
+    tag: "Neutral access",
+  },
+  {
+    icon: Users,
+    title: "Multi-Location Management",
+    desc: "Manage multiple locations, assign team members and control access by role, with an audit log for privileged actions.",
+    accent: COMPETITOR_HOVER_ACCENT,
+    tag: "Roles and teams",
+  },
 ];
-
 export function FeatureCard({
   icon: Icon,
   title,

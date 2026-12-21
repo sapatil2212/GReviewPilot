@@ -20,6 +20,7 @@ import { Field, Input, Select, Textarea } from "@/components/dashboard/field";
 import { LogoInput } from "@/components/review-hub/logo-input";
 import { SocialLinksEditor, type SocialRow } from "@/components/review-hub/social-links-editor";
 import { Modal } from "@/components/review-hub/ui";
+import { UpgradeLink, usePlanUsage } from "@/components/dashboard/plan-limit";
 
 const STEPS = [
   { title: "Business", hint: "Name and what you offer" },
@@ -65,6 +66,8 @@ export function BusinessFormDialog({
   const [socials, setSocials] = useState<SocialRow[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const plan = usePlanUsage();
+  const socialLimit = plan.limitOf("socialConnections");
   const [urlState, setUrlState] = useState<{ checking: boolean; ok: boolean | null; reason: string | null }>({
     checking: false,
     ok: null,
@@ -120,7 +123,9 @@ export function BusinessFormDialog({
       setPhone((v) => v || s.phone || "");
       setSocials((cur) => {
         const have = new Set(cur.map((r) => r.platform));
-        return [...cur, ...s.socialLinks.filter((l) => !have.has(l.platform))];
+        const merged = [...cur, ...s.socialLinks.filter((l) => !have.has(l.platform))];
+        // Never prefill past the plan's social link allowance.
+        return typeof socialLimit === "number" ? merged.slice(0, Math.max(cur.length, socialLimit)) : merged;
       });
       toast.success("Filled from your workspace profile");
     } catch (e) {
@@ -351,11 +356,26 @@ export function BusinessFormDialog({
               <Field
                 compact
                 label="Social links"
-                hint="One per platform"
+                hint={
+                  typeof socialLimit === "number"
+                    ? `One per platform · up to ${socialLimit} on the ${plan.planName ?? "current"} plan`
+                    : "One per platform"
+                }
                 // A platform error is already shown under its own row.
                 error={Object.keys(socialErrors).length ? undefined : errors.socialLinks}
               >
-                <SocialLinksEditor rows={socials} onChange={setSocials} errors={socialErrors} />
+                <SocialLinksEditor
+                  rows={socials}
+                  onChange={setSocials}
+                  errors={socialErrors}
+                  maxRows={socialLimit}
+                  limitNote={
+                    <span className="flex flex-wrap items-center gap-2 text-[11px] text-amber-800">
+                      Your {plan.planName ?? "current"} plan allows {socialLimit} social links.
+                      <UpgradeLink />
+                    </span>
+                  }
+                />
               </Field>
             </>
           )}

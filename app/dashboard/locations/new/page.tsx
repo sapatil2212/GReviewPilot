@@ -9,7 +9,7 @@ export default function NewLocationPage() {
       <PageHeader
         title="New location"
         breadcrumbs={[
-          { label: "Locations", href: "/dashboard/locations" },
+          { label: "Business Profile", href: "/dashboard/locations" },
           { label: "New" },
         ]}
       />

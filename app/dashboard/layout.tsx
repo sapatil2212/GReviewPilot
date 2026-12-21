@@ -98,6 +98,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           businessName={me.tenant?.name ?? ""}
           daysRemaining={me.trial.daysRemaining}
           trialEndsAt={me.trial.endsAt}
+          plan={me.tenant?.plan ?? null}
           onClose={() => setWelcomeOpen(false)}
           onSubscribe={() => {
             setWelcomeOpen(false);

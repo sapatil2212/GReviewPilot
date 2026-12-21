@@ -20,6 +20,7 @@ import { prisma } from "@/server/db/prisma";
 import { aiReplyDraftRepository } from "@/server/repositories/businessPersonality.repository";
 import { auditRepository } from "@/server/repositories/audit.repository";
 import { extractRequestContext } from "@/server/middleware/requestContext";
+import { subscriptionService } from "./subscription.service";
 import { businessPersonalityService } from "./businessPersonality.service";
 import { reviewService } from "./review.service";
 import {
@@ -253,6 +254,9 @@ export const aiReplyEngineService = {
     ctx: AuthContext,
     input: { starRating: number; comment?: string; reviewerName?: string; language?: string },
   ): Promise<GeneratedDraft> {
+    // Previews are not stored, so they don't add to the monthly count, but
+    // they stop working once the plan's AI reply allowance is used up.
+    await subscriptionService.assertWithinLimit(ctx, "aiRepliesPerMonth");
     const knowledge = await businessPersonalityService.getKnowledge(ctx);
     const produced = await produceReply({
       knowledge,
@@ -294,6 +298,8 @@ export const aiReplyEngineService = {
     });
     if (!review) throw new NotFoundError("Review not found");
     if (review.isArchived) throw new ForbiddenError("Cannot reply to an archived review");
+
+    await subscriptionService.assertWithinLimit(ctx, "aiRepliesPerMonth");
 
     const knowledge = await businessPersonalityService.getKnowledge(ctx, review.locationId);
     const produced = await produceReply({

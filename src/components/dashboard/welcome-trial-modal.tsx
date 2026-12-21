@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { CalendarDays, Gift, Loader2, Sparkles, X } from "lucide-react";
 import { apiFetch } from "@/lib/fetcher";
-import { TRIAL_DAYS } from "@/lib/plans";
+import { PLAN_NAMES, SUBSCRIPTION_PLANS, TRIAL_DAYS, type PlanId } from "@/lib/plans";
 
 type Props = {
   open: boolean;
@@ -11,6 +12,8 @@ type Props = {
   businessName: string;
   daysRemaining: number | null;
   trialEndsAt: string | null;
+  /** Workspace plan. Anything other than TRIAL shows the plan instead of the trial. */
+  plan?: string | null;
   onClose: () => void;
   onSubscribe: () => void;
 };
@@ -21,10 +24,15 @@ export function WelcomeTrialModal({
   businessName,
   daysRemaining,
   trialEndsAt,
+  plan,
   onClose,
   onSubscribe,
 }: Props) {
   const [loading, setLoading] = useState(false);
+  const router = useRouter();
+  const onPlan = Boolean(plan && plan !== "TRIAL");
+  const planName = plan ? (PLAN_NAMES[plan as PlanId] ?? plan) : "";
+  const planInfo = SUBSCRIPTION_PLANS.find((p) => p.id === plan);
 
   if (!open) return null;
 
@@ -72,12 +80,31 @@ export function WelcomeTrialModal({
           <p className="mt-2 text-sm text-white/80">
             Your workspace{" "}
             <span className="font-medium text-white">{businessName || "is ready"}</span>
-            . You have a {TRIAL_DAYS}-day free trial with full access — no credit card
-            required.
+            .{" "}
+            {onPlan
+              ? `You're on the ${planName} plan.`
+              : `You have a ${TRIAL_DAYS}-day free trial with full access — no credit card required.`}
           </p>
         </div>
 
         <div className="space-y-3 px-6 py-5">
+          {onPlan ? (
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+              <p className="text-sm font-semibold text-slate-900">
+                {planName} plan{planInfo ? ` · ${planInfo.priceLabel}` : ""}
+              </p>
+              {planInfo && (
+                <ul className="mt-1.5 space-y-1 text-xs text-slate-600">
+                  {planInfo.features.map((f) => (
+                    <li key={f} className="flex items-start gap-1.5">
+                      <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-blue-600" />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : (
           <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
             <CalendarDays className="mt-0.5 h-4 w-4 text-blue-600" />
             <div>
@@ -93,6 +120,7 @@ export function WelcomeTrialModal({
               )}
             </div>
           </div>
+          )}
 
           <ul className="space-y-2 text-sm text-slate-600">
             <li className="flex items-start gap-2">
@@ -132,13 +160,16 @@ export function WelcomeTrialModal({
                   /* ignore */
                 }
                 onClose();
-                onSubscribe();
+                // The subscribe modal is worded for an ended trial, so a
+                // workspace already on a plan goes to the plans page instead.
+                if (onPlan) router.push("/dashboard/subscription");
+                else onSubscribe();
               })();
             }}
             disabled={loading}
             className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
           >
-            Subscribe now
+            {onPlan ? "View plans" : "Subscribe now"}
           </button>
         </div>
       </div>

@@ -7,11 +7,13 @@
  * URL is https, giving us __Host-style protection.
  */
 
-import { isProd } from "@/server/utils/env";
+import { env, isProd } from "@/server/utils/env";
+
+const useSecureCookies = isProd && env.AUTH_URL.startsWith("https://");
 
 /** Auth.js v5 default cookie names. */
 export const AUTH_COOKIE = {
-  sessionToken: isProd ? "__Secure-authjs.session-token" : "authjs.session-token",
-  csrf: isProd ? "__Host-authjs.csrf-token" : "authjs.csrf-token",
-  callbackUrl: isProd ? "__Secure-authjs.callback-url" : "authjs.callback-url",
+  sessionToken: useSecureCookies ? "__Secure-authjs.session-token" : "authjs.session-token",
+  csrf: useSecureCookies ? "__Host-authjs.csrf-token" : "authjs.csrf-token",
+  callbackUrl: useSecureCookies ? "__Secure-authjs.callback-url" : "authjs.callback-url",
 } as const;

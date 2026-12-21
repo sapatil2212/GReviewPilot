@@ -1,56 +1,64 @@
 /**
- * PATCH /api/super-admin/tenants/[id]
- * Update tenant status or plan.
+ * GET /api/super-admin/tenants/[id] — Workspace details, users, and manual payments.
+ * PATCH /api/super-admin/tenants/[id] — Update workspace details, status, or plan.
+ * DELETE /api/super-admin/tenants/[id] — Soft-delete or hard-delete (`?hard=true`) workspace.
  */
 
 import { NextRequest } from "next/server";
-import { z } from "zod";
 import { requireSuperAdminSession } from "@/server/auth/requireSuperAdmin";
 import { superAdminService } from "@/server/services/superAdmin.service";
+import { updateTenantSchema } from "@/server/validators/superAdmin.schema";
 import { ok, handleError } from "@/server/utils/response";
-import { TenantStatus, TenantPlan } from "@prisma/client";
 
 export const runtime = "nodejs";
 
-const updateTenantSchema = z.object({
-  status: z.nativeEnum(TenantStatus).optional(),
-  plan: z.nativeEnum(TenantPlan).optional(),
-});
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    await requireSuperAdminSession();
+    const { id: tenantId } = await params;
+    const detail = await superAdminService.getTenantDetail(tenantId);
+    return ok(detail);
+  } catch (err) {
+    return handleError(err);
+  }
+}
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const ctx = await requireSuperAdminSession();
     const { id: tenantId } = await params;
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
     const parsed = updateTenantSchema.parse(body);
 
-    // Derived from the service so this stays correct if either return type
-    // changes. Both branches are optional, hence the null.
-    let updatedTenant:
-      | Awaited<ReturnType<typeof superAdminService.updateTenantStatus>>
-      | Awaited<ReturnType<typeof superAdminService.updateTenantPlan>>
-      | null = null;
+    const updatedTenant = await superAdminService.updateTenant(
+      tenantId,
+      parsed,
+      ctx.userId,
+    );
 
-    if (parsed.status) {
-      updatedTenant = await superAdminService.updateTenantStatus(
-        tenantId,
-        parsed.status,
-        ctx.userId
-      );
-    }
+    return ok(updatedTenant, { message: "Workspace updated successfully" });
+  } catch (err) {
+    return handleError(err);
+  }
+}
 
-    if (parsed.plan) {
-      updatedTenant = await superAdminService.updateTenantPlan(
-        tenantId,
-        parsed.plan,
-        ctx.userId
-      );
-    }
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const ctx = await requireSuperAdminSession();
+    const { id: tenantId } = await params;
+    const hardDelete = new URL(req.url).searchParams.get("hard") === "true";
 
-    return ok(updatedTenant, { message: "Tenant updated successfully" });
+    const result = await superAdminService.deleteTenant(tenantId, ctx.userId, hardDelete);
+    return ok(result, { message: hardDelete ? "Workspace permanently deleted" : "Workspace deleted" });
   } catch (err) {
     return handleError(err);
   }

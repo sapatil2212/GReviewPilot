@@ -4,6 +4,7 @@ import { LegalPage, LegalSection } from "@/components/site/legal-page";
 
 export const metadata: Metadata = {
   title: "Terms & Conditions",
+  alternates: { canonical: "/terms" },
   description:
     "The terms governing your use of GReviewPilot, including acceptable use, Google Business Profile connections, billing, and liability.",
 };
@@ -16,7 +17,7 @@ export default function TermsPage() {
     <LegalPage
       title="Terms & Conditions"
       intro={`The agreement between you and ${ENTITY} governing your use of GReviewPilot.`}
-      lastUpdated="2026-08-27"
+      lastUpdated="2026-12-21"
     >
       <LegalSection id="acceptance" heading="1. Acceptance">
         <p>
@@ -29,10 +30,18 @@ export default function TermsPage() {
 
       <LegalSection id="service" heading="2. The service">
         <p>
-          GReviewPilot helps businesses manage their online reputation:
-          collecting and displaying reviews, drafting replies, publishing posts,
-          running review campaigns, generating analytics, and building websites.
-          Features may change as we develop the product.
+          GReviewPilot is a business profile management platform. It helps
+          businesses and agencies manage authorized Google Business Profile
+          locations and business information, monitor customer feedback,
+          prepare responses, publish business content, provide neutral feedback
+          invitations, and view performance reports. Features may change as we
+          develop the product.
+        </p>
+        <p>
+          GReviewPilot is an independent third-party service operated by {ENTITY}.
+          It is not an official Google product and is not affiliated with,
+          endorsed by or sponsored by Google LLC. Google and Google Business
+          Profile are trademarks of Google LLC.
         </p>
       </LegalSection>
 
@@ -54,19 +63,32 @@ export default function TermsPage() {
         <p>
           When you connect a Google Business Profile, you confirm that you own
           it or are an authorised manager of it, and that you may permit
-          GReviewPilot to access and act on it.
+          GReviewPilot to access and act on it. Owners keep ownership of their
+          profiles; GReviewPilot does not claim a profile on a business&apos;s
+          behalf.
         </p>
         <p>
           Your use of Google Business Profile through GReviewPilot remains
-          subject to Google&rsquo;s own terms and policies, including its review
-          content policies. You are responsible for anything published to your
-          profile through GReviewPilot, whether written by you or drafted by our
-          AI and approved by you.
+          subject to Google&rsquo;s own terms and policies, including its
+          content, review and third-party policies. You remain responsible for
+          your business information and for anything published to your profile
+          through GReviewPilot, whether written by you or suggested by our
+          software and approved by you.
         </p>
         <p>
-          Google controls its APIs and may change, limit, or withdraw access. If
-          Google restricts or rate-limits access, related features may be
-          delayed or unavailable, and that is outside our control.
+          Google controls its APIs and may change, restrict, or withdraw access
+          independently of us. If Google restricts or rate-limits access,
+          related features may be delayed, changed or unavailable, and that is
+          outside our control. GReviewPilot does not guarantee Google rankings,
+          ratings, review counts, profile visibility or business outcomes.
+        </p>
+        <p>
+          Our third-party relationship, permissions, and disconnection process
+          are described in{" "}
+          <Link href="/google-third-party" className="text-primary underline">
+            Working With Third-Party Business Profile Management Providers
+          </Link>
+          .
         </p>
       </LegalSection>
 
@@ -74,13 +96,26 @@ export default function TermsPage() {
         <p>You must not use GReviewPilot to:</p>
         <ul className="list-disc space-y-1.5 pl-5">
           <li>
-            Create, solicit, incentivise, or publish fake, misleading, or
-            review-gated content, or otherwise violate Google&rsquo;s review
+            Create, solicit, incentivise or publish fake, misleading or
+            manipulated reviews, or otherwise violate Google&rsquo;s content
             policies.
           </li>
           <li>
-            Access a Business Profile you do not own or manage, or impersonate
-            anyone.
+            Filter customers by satisfaction before offering a public review
+            link, discourage negative reviews, or selectively solicit positive
+            reviews. This is commonly called review gating.
+          </li>
+          <li>
+            Offer payment, discounts, free goods or services in exchange for a
+            review, a rating, or the revision or removal of a negative review.
+          </li>
+          <li>
+            Ask customers to include specific content in a review, or submit a
+            review on a customer&apos;s behalf.
+          </li>
+          <li>
+            Access a Business Profile you do not own or manage, claim a profile
+            without the owner&apos;s consent, or impersonate anyone.
           </li>
           <li>
             Publish unlawful, defamatory, harassing, or infringing content.
@@ -96,16 +131,25 @@ export default function TermsPage() {
         </ul>
         <p>
           We may suspend accounts that breach these rules, or where required to
-          protect the service or comply with Google&rsquo;s policies.
+          protect the service or comply with Google&rsquo;s policies. We are
+          removing the AI-drafted customer review text and rating-based routing
+          from the legacy review funnel; those capabilities must not be used to
+          solicit reviews while they remain available.
         </p>
       </LegalSection>
 
       <LegalSection id="ai" heading="6. AI-generated content">
         <p>
-          AI features produce drafts. Output can be inaccurate or unsuitable, so
-          review it before publishing. You keep responsibility and liability for
-          any content you publish. Nothing our AI produces is professional,
-          legal, or financial advice.
+          AI features produce suggestions or drafts. Output can be inaccurate,
+          unsuitable or inconsistent with the facts, so you must review and edit
+          it before publishing. You keep responsibility and liability for any
+          content you approve and publish.
+        </p>
+        <p>
+          AI must not be used to invent a customer experience or to write a
+          review as if it were a customer&apos;s own words. Customers must write
+          and submit their own feedback. Nothing our AI produces is
+          professional, legal, or financial advice.
         </p>
       </LegalSection>
 
@@ -151,9 +195,9 @@ export default function TermsPage() {
         <p>
           <strong>Fees are non-refundable.</strong> We do not offer refunds —
           including for partially used periods, unused time following a
-          cancellation, or renewals you did not intend. The free plan and the
-          trial both require no payment, and exist so you can evaluate the
-          service before you upgrade.
+          cancellation, or renewals you did not intend. The Free plan requires
+          no payment and exists so you can evaluate the service before you
+          upgrade.
         </p>
         <p>
           Nothing above limits a right to a refund that you have under
@@ -221,6 +265,21 @@ export default function TermsPage() {
           <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary underline">
             {CONTACT_EMAIL}
           </a>
+        </p>
+        <p>
+          See also{" "}
+          <Link href="/google-third-party" className="text-primary underline">
+            Working With Third-Party Business Profile Management Providers
+          </Link>
+          ,{" "}
+          <Link href="/privacy" className="text-primary underline">
+            Privacy Policy
+          </Link>{" "}
+          and{" "}
+          <Link href="/data-deletion" className="text-primary underline">
+            Data Deletion
+          </Link>
+          .
         </p>
       </LegalSection>
     </LegalPage>

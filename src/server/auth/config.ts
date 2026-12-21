@@ -83,7 +83,7 @@ export const authConfig: NextAuthConfig = {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-        secure: env.NODE_ENV === "production",
+        secure: env.NODE_ENV === "production" && env.AUTH_URL.startsWith("https://"),
       },
     },
   },

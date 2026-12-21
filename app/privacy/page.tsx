@@ -4,6 +4,7 @@ import { LegalPage, LegalSection } from "@/components/site/legal-page";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
+  alternates: { canonical: "/privacy" },
   description:
     "How GReviewPilot collects, uses, stores, shares, and deletes your data — including data accessed from your Google Business Profile.",
 };
@@ -20,7 +21,7 @@ export default function PrivacyPage() {
     >
       <LegalSection id="who-we-are" heading="1. Who we are">
         <p>
-          GReviewPilot is a reputation management platform operated by {ENTITY},
+          GReviewPilot is a business profile management platform operated by {ENTITY},
           Pune, Maharashtra, India. In this policy, &ldquo;we&rdquo; and
           &ldquo;us&rdquo; mean {ENTITY}, and &ldquo;you&rdquo; means the
           business or individual using GReviewPilot.
@@ -96,14 +97,25 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Your reviews</strong> — star rating, review text, review
-            timestamp, and the reviewer&rsquo;s public display name and profile
-            photo URL as published by Google.
+            timestamp, the reviewer&rsquo;s public display name and profile
+            photo URL as published by Google, and the raw Google API payload
+            used to keep the record in sync.
+          </li>
+          <li>
+            <strong>Business Profile performance</strong> — the Search, Maps,
+            calls, website-click and direction-request metrics available to
+            your account.
+          </li>
+          <li>
+            <strong>Content you manage through us</strong> — business posts,
+            photos and business information you choose to publish or update.
           </li>
         </ul>
         <p>
           We use this data solely to provide the features you asked for:
-          displaying your reviews and locations, drafting and publishing
-          replies, generating analytics, and running review campaigns. We do{" "}
+          displaying and managing your business profiles, monitoring customer
+          feedback, preparing and publishing responses you approve, providing
+          customer feedback invitations, and generating analytics. We do{" "}
           <strong>not</strong> use Google user data for advertising, and we do
           not sell it.
         </p>
@@ -140,15 +152,37 @@ export default function PrivacyPage() {
 
       <LegalSection id="ai" heading="5. Automated processing and AI">
         <p>
-          To provide sentiment analysis, reply drafting, insights, and website
-          generation, we send relevant content — including review text — to
-          Google&rsquo;s Generative Language (Gemini) API for processing. We
-          send only what the feature needs, and we do not send your account
-          credentials or OAuth tokens.
+          Some features use external AI providers. We send only what the feature
+          needs, and we do not send your Google password, OAuth access tokens or
+          refresh tokens to an AI provider.
+        </p>
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li>
+            <strong>Google Gemini</strong> — used for sentiment analysis,
+            insights, business content, post and website generation, and for
+            draft review text in the legacy review funnel. Depending on the
+            feature, the prompt can include review text or business content.
+          </li>
+          <li>
+            <strong>Anthropic (Claude)</strong> — used by the Review Hub flow to
+            help a customer phrase the feedback they provide in their own words.
+            The customer reviews, edits and submits that feedback themselves.
+          </li>
+        </ul>
+        <p>
+          Owner-response suggestions are AI-assisted only where an AI provider
+          is configured for that feature; otherwise they are produced from the
+          tone and rules you configure. Suggestions are drafts, not published
+          responses. Nothing is published to Google until a person on your team
+          takes the publish action, and you remain responsible for what you
+          approve. If a publish attempt fails, we retry the response you already
+          approved; the retry does not create new content.
         </p>
         <p>
-          AI output is a draft. Replies are not published to Google until you
-          approve them, and you remain responsible for the content you publish.
+          We are removing AI-drafted customer review text and rating-based
+          routing from the legacy review funnel. Those capabilities are not
+          available in the Review Hub flow, which never writes a review for a
+          customer and never filters customers by rating.
         </p>
       </LegalSection>
 
@@ -175,6 +209,15 @@ export default function PrivacyPage() {
             access tokens or review content, and are deleted on a rolling
             14-day window.
           </li>
+          <li>
+            <strong>Synced Google content</strong> — business profile data,
+            reviews (including reviewer display names, photo URLs and the raw
+            Google payload) and performance metrics are stored so your workspace
+            can show history and reports. We do not currently apply an
+            automatic expiry to this content. We are reviewing these retention
+            controls against Google&rsquo;s API requirements; you can remove it
+            through a verified account-deletion request.
+          </li>
         </ul>
         <p>
           No system is perfectly secure. We work to protect your data but cannot
@@ -194,6 +237,10 @@ export default function PrivacyPage() {
             Gemini API, as described above.
           </li>
           <li>
+            <strong>Anthropic</strong> — the Claude API used by the Review Hub
+            drafting feature described above.
+          </li>
+          <li>
             <strong>Hosting and database infrastructure</strong> — to run the
             application and store your data.
           </li>
@@ -202,6 +249,12 @@ export default function PrivacyPage() {
             as verification, invitations, and password resets.
           </li>
         </ul>
+        <p>
+          We do not transfer Google user data to any of these providers for
+          their own advertising or for unrelated purposes. Transfers to AI
+          providers are limited to the processing needed for the feature you
+          use.
+        </p>
         <p>
           We may also disclose data where required by law, or to protect our
           rights, safety, or property.
@@ -230,6 +283,12 @@ export default function PrivacyPage() {
             . Our access stops at once.
           </li>
           <li>
+            <strong>Synced Google content</strong> — disconnecting Google
+            deletes the connection and stops future sync, but reviews and
+            locations already synced remain in your workspace until a deletion
+            request is processed.
+          </li>
+          <li>
             <strong>Account deletion</strong> — follow our{" "}
             <Link href="/data-deletion" className="text-primary underline">
               data deletion instructions
@@ -241,8 +300,11 @@ export default function PrivacyPage() {
             >
               {PRIVACY_EMAIL}
             </a>
-            . We delete your workspace and its data within 30 days, except where
-            we must retain records to comply with law.
+            . We verify the request, disable sign-in, and process deletion of
+            the workspace and its data. Account deletion is currently handled
+            as a verified request rather than an instant self-service purge;
+            we confirm the outcome by email. Some records may be retained where
+            the law requires it.
           </li>
           <li>
             <strong>Operational data</strong> — API request logs are kept 14
@@ -306,6 +368,13 @@ export default function PrivacyPage() {
             Data Deletion
           </Link>{" "}
           instructions.
+        </p>
+        <p>
+          Our relationship with Google is described in{" "}
+          <Link href="/google-third-party" className="text-primary underline">
+            Working With Third-Party Business Profile Management Providers
+          </Link>
+          .
         </p>
       </LegalSection>
     </LegalPage>

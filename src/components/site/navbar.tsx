@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { ArrowRight, LogIn, Menu, X } from "lucide-react";
 
 const nav = [
   { label: "Home", href: "/" },
@@ -67,15 +67,19 @@ export function Navbar() {
         <div className="hidden items-center gap-2 md:flex">
           <Link
             href="/auth?mode=login"
-            className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
+            <LogIn className="h-4 w-4" />
             Log in
           </Link>
           <Link
             href="/auth?mode=signup"
             className="group relative inline-flex items-center gap-1.5 overflow-hidden rounded-lg bg-foreground px-3.5 py-2 text-sm font-semibold text-background transition-transform hover:-translate-y-0.5"
           >
-            <span className="relative z-10">7 Day Free Trial</span>
+            <span className="relative z-10 inline-flex items-center gap-1.5">
+              Get Started for Free
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+            </span>
             <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
           </Link>
         </div>
@@ -106,16 +110,18 @@ export function Navbar() {
               <Link
                 href="/auth?mode=login"
                 onClick={() => setOpen(false)}
-                className="rounded-lg border border-border px-3 py-2 text-center text-sm font-medium text-foreground"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-2 text-center text-sm font-medium text-foreground"
               >
+                <LogIn className="h-4 w-4" />
                 Log in
               </Link>
               <Link
                 href="/auth?mode=signup"
                 onClick={() => setOpen(false)}
-                className="rounded-lg bg-foreground px-3 py-2 text-center text-sm font-semibold text-background"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-foreground px-3 py-2 text-center text-sm font-semibold text-background"
               >
-                7 Day Free Trial
+                Get Started for Free
+                <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </div>

@@ -33,6 +33,7 @@ import { Field, Input, Select } from "@/components/dashboard/field";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { useApi } from "@/lib/api/useApi";
 import { locationsApi, type LocationDto } from "@/lib/api";
+import { PlanLimitNotice, usePlanUsage } from "@/components/dashboard/plan-limit";
 
 const STATUS_OPTIONS = ["", "ACTIVE", "INACTIVE", "ARCHIVED"] as const;
 
@@ -46,6 +47,9 @@ export default function LocationsPage() {
     action: "archive" | "restore" | "delete";
     name: string;
   } | null>(null);
+
+  const plan = usePlanUsage();
+  const locationLimitReached = plan.atLimit("locations");
 
   const { data, loading, refresh } = useApi(
     () =>
@@ -84,7 +88,7 @@ export default function LocationsPage() {
         await locationsApi.remove(pending.id);
         toast.success("Location deleted");
       }
-      await Promise.all([refresh(), all.refresh()]);
+      await Promise.all([refresh(), all.refresh(), plan.refresh()]);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Action failed");
     } finally {
@@ -95,18 +99,29 @@ export default function LocationsPage() {
   return (
     <>
       <PageHeader
-        title="Locations"
+        title="Business Profile"
         description="Every branch or outlet under this workspace. Link each one to Google to unlock review syncing and AI review funnels."
         actions={
-          <Link
-            href="/dashboard/locations/new"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            New location
-          </Link>
+          locationLimitReached ? (
+            <span
+              title="Business profile limit reached for your plan"
+              className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white opacity-50"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              New location
+            </span>
+          ) : (
+            <Link
+              href="/dashboard/locations/new"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              New location
+            </Link>
+          )
         }
       />
+      <PlanLimitNotice usage={plan} resource="locations" noun="Google Business profiles" className="mb-3" />
 
       {/* KPI summary */}
       <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

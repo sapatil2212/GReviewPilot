@@ -5,6 +5,7 @@ import { businessPatchSchema } from "@/server/validators/reviewHub.schema";
 import { NotFoundError } from "@/server/utils/errors";
 import { UUID_RE } from "@/lib/review-hub/constants";
 import { ok } from "@/server/utils/response";
+import { subscriptionService } from "@/server/services/subscription.service";
 
 export const runtime = "nodejs";
 type Ctx = { params: Promise<{ id: string }> };
@@ -23,6 +24,9 @@ export async function PATCH(req: NextRequest, c: Ctx) {
   return dashboard("qr:manage", async (ctx) => {
     const id = await idOf(c);
     const input = businessPatchSchema.parse(await readJson(req));
+    if (input.socialLinks !== undefined) {
+      await subscriptionService.assertSocialLinksWithinLimit(ctx, input.socialLinks.length);
+    }
     return ok(await businessService.update(ctx, id, input), { message: "Business updated" });
   });
 }

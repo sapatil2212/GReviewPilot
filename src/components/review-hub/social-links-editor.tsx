@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 import {
   PLATFORM,
@@ -18,14 +19,21 @@ export function SocialLinksEditor({
   rows,
   onChange,
   errors,
+  maxRows,
+  limitNote,
 }: {
   rows: SocialRow[];
   onChange: (rows: SocialRow[]) => void;
   /** Keyed by platform. */
   errors?: Partial<Record<SocialPlatform, string>>;
+  /** Plan cap on links. null/undefined = no cap. */
+  maxRows?: number | null;
+  /** Shown instead of the add buttons once the cap is reached. */
+  limitNote?: ReactNode;
 }) {
   const used = new Set(rows.map((r) => r.platform));
-  const available = SOCIAL_PLATFORMS.filter((p) => !used.has(p));
+  const capped = typeof maxRows === "number" && rows.length >= maxRows;
+  const available = capped ? [] : SOCIAL_PLATFORMS.filter((p) => !used.has(p));
 
   return (
     <div className="space-y-1.5">
@@ -76,6 +84,7 @@ export function SocialLinksEditor({
           ))}
         </div>
       )}
+      {capped && limitNote && <div className="pt-1">{limitNote}</div>}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { LegalPage, LegalSection } from "@/components/site/legal-page";
 
 export const metadata: Metadata = {
   title: "Cookie Policy",
+  alternates: { canonical: "/cookies" },
   description:
     "GReviewPilot uses only the cookies required to sign you in and keep your session secure. No advertising or tracking cookies.",
 };

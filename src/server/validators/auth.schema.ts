@@ -23,6 +23,9 @@ const password = z
 
 const name = z.string().trim().min(1, "Required").max(100);
 
+/** Plan picked on the signup form. Optional so older clients still get the trial. */
+const signupPlan = z.enum(["STARTER", "GROWTH", "SCALE"]).optional();
+
 // ------- Signup OTP request -------
 // User submits their email at the end of onboarding; server emails a
 // 6-digit code they then confirm as part of the final signup call.
@@ -58,6 +61,7 @@ export const signupSchema = z.object({
     .string()
     .trim()
     .regex(/^\d{6}$/, "Enter the 6-digit code from your email"),
+  plan: signupPlan,
 });
 export type SignupInput = z.infer<typeof signupSchema>;
 
@@ -73,6 +77,7 @@ export const completeGoogleSignupSchema = z.object({
   category: z.string().trim().min(1, "Please select your business category").max(120),
   locations: z.string().trim().min(1).max(40).optional().default("1 location"),
   achieve: z.array(z.string().trim().min(1).max(40)).max(20).optional().default([]),
+  plan: signupPlan,
   acceptTerms: z.literal(true, {
     errorMap: () => ({ message: "You must accept the Terms and Privacy Policy" }),
   }),

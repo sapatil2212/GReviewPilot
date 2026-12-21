@@ -18,6 +18,7 @@ import { useApi } from "@/lib/api/useApi";
 import { qrApi, type QrCodeDto } from "@/lib/api";
 import { CreateQrDialog } from "./_components/create-qr-dialog";
 import { QrDetailDialog } from "./_components/qr-detail-dialog";
+import { PlanLimitNotice, usePlanUsage } from "@/components/dashboard/plan-limit";
 
 const TYPES = ["", "GOOGLE_REVIEW", "WEBSITE", "WHATSAPP", "SOCIAL_MEDIA", "MENU", "CUSTOM"];
 const STATUSES = ["", "ACTIVE", "PAUSED", "ARCHIVED"];
@@ -28,6 +29,12 @@ export default function QrCodesPage() {
   const [type, setType] = useState("");
   const [status, setStatus] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  const plan = usePlanUsage();
+  const qrLimitReached = plan.atLimit("qrCodes");
+  const openCreate = () => {
+    if (qrLimitReached) toast.error("You have reached the QR code limit for your plan. Upgrade to add more.");
+    else setCreateOpen(true);
+  };
   const [detail, setDetail] = useState<QrCodeDto | null>(null);
   const [toDelete, setToDelete] = useState<QrCodeDto | null>(null);
 
@@ -56,6 +63,7 @@ export default function QrCodesPage() {
       await qrApi.remove(toDelete.id);
       toast.success("QR code deleted");
       await refresh();
+      void plan.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Delete failed");
     } finally {
@@ -72,13 +80,15 @@ export default function QrCodesPage() {
         description="Dynamic, trackable QR codes. Change the destination anytime without reprinting."
         actions={
           <button
-            onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+            onClick={openCreate}
+            disabled={qrLimitReached}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" /> New QR code
           </button>
         }
       />
+      <PlanLimitNotice usage={plan} resource="qrCodes" noun="QR codes" className="mb-3" />
 
       {s && (
         <div className="mb-4 grid grid-cols-3 gap-2">
@@ -133,7 +143,7 @@ export default function QrCodesPage() {
             description="Create a QR code for Google reviews, your website, WhatsApp, or anything else."
             action={
               <button
-                onClick={() => setCreateOpen(true)}
+                onClick={openCreate}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"
               >
                 <Plus className="h-3.5 w-3.5" /> New QR code
@@ -212,7 +222,14 @@ export default function QrCodesPage() {
         </>
       )}
 
-      <CreateQrDialog open={createOpen} onClose={() => setCreateOpen(false)} onCreated={refresh} />
+      <CreateQrDialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onCreated={async () => {
+          await refresh();
+          void plan.refresh();
+        }}
+      />
       {detail && <QrDetailDialog qr={detail} onClose={() => setDetail(null)} />}
       <ConfirmDialog
         open={!!toDelete}

@@ -70,6 +70,26 @@ export const SUBSCRIPTION_PLANS: Array<{
   },
 ];
 
+/**
+ * Managed offer. Not a self-serve TenantPlan: enrolment is a form, and the
+ * workspace is not switched onto this plan automatically.
+ */
+export const BUSINESS_GROWTH_PLAN = {
+  name: "Business Growth Plan",
+  tag: "For multi-location brands",
+  description: "Up to four locations with no caps on response drafts or QR codes.",
+  priceMonthly: 1499,
+  features: [
+    "4 Google Business profile connections",
+    "Unlimited AI-assisted reply drafts",
+    "Unlimited QR codes",
+    "All social connections",
+    "Custom website",
+    "GMB profile creation and optimisation",
+  ],
+  note: "Terms and conditions apply.",
+} as const;
+
 /** All plan identifiers, including the ones not directly self-activatable. */
 export type PlanId = "TRIAL" | "STARTER" | "GROWTH" | "SCALE" | "ENTERPRISE";
 

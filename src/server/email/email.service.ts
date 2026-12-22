@@ -133,6 +133,69 @@ export const emailService = {
   },
 
   /**
+   * Business Growth Plan enrolment. One copy to the admin inbox, one to the
+   * person who submitted the form. Both use our authenticated From address.
+   */
+  async sendBusinessGrowthEnrolment(opts: {
+    adminTo: string;
+    name: string;
+    email: string;
+    phone: string;
+    businessName: string;
+    city: string;
+    locations: string;
+    website?: string;
+  }) {
+    const esc = (s: string) =>
+      s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const rows: Array<[string, string]> = [
+      ["Name", opts.name],
+      ["Email", opts.email],
+      ["Phone", opts.phone],
+      ["Business", opts.businessName],
+      ["City", opts.city],
+      ["Locations", opts.locations],
+      ["Website", opts.website ?? "Not provided"],
+      ["Plan", "Business Growth Plan · ₹1,499/month"],
+    ];
+    const table = rows
+      .map(
+        ([k, v]) =>
+          `<tr><td style="padding:6px 0;color:#64748b;width:120px;">${k}</td><td style="padding:6px 0;font-weight:600;">${esc(v)}</td></tr>`,
+      )
+      .join("");
+    const text = rows.map(([k, v]) => `${k}: ${v}`).join("\n");
+    const wrap = (title: string, intro: string) => `<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;background:#f6f8fb;padding:24px;">
+  <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:28px;">
+    <h2 style="margin:0 0 8px;color:#0f172a;">${title}</h2>
+    <p style="margin:0 0 16px;color:#475569;font-size:14px;line-height:1.5;">${intro}</p>
+    <table style="width:100%;border-collapse:collapse;font-size:14px;color:#334155;">${table}</table>
+    <p style="margin:18px 0 0;color:#64748b;font-size:12px;">Custom website and GMB profile creation and optimisation are subject to terms and conditions. This email is not a payment receipt and does not activate a workspace.</p>
+  </div>
+</body></html>`;
+
+    await emailClient.send({
+      to: opts.adminTo,
+      subject: `Business Growth Plan enrolment — ${opts.businessName}`,
+      html: wrap(
+        "New Business Growth Plan enrolment",
+        "Someone asked to enrol from the pricing page. Reply to this message to reach them.",
+      ),
+      text,
+      replyTo: opts.email,
+    });
+    await emailClient.send({
+      to: opts.email,
+      subject: "We received your Business Growth Plan enrolment",
+      html: wrap(
+        "Thanks, we have your enrolment",
+        `Hi ${esc(opts.name)}, we received your Business Growth Plan request for ${esc(opts.businessName)}. A person on the GReviewPilot team will contact you about next steps. Nothing has been charged.`,
+      ),
+      text: `Hi ${opts.name},\n\nWe received your Business Growth Plan request. Nothing has been charged. We will contact you about next steps.\n\n${text}`,
+    });
+  },
+
+  /**
    * Send a test message through a tenant's SMTP config, so they can confirm
    * the connection works before relying on it for real leads. Throws on
    * failure (unlike the fire-and-forget lead path) so the UI can surface why.

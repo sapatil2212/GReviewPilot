@@ -48,6 +48,7 @@ import { Navbar } from "@/components/site/navbar";
 import { SiteFooter } from "@/components/site/footer";
 import { InteractiveGrid } from "@/components/site/interactive-grid";
 import { SUBSCRIPTION_PLANS } from "@/lib/plans";
+import { BusinessGrowthCard } from "@/components/site/business-growth-card";
 import {
   HeroDashboard,
   FEATURES,
@@ -464,12 +465,12 @@ function Pricing() {
             </h2>
             <p className="mt-4 max-w-xl text-[15.5px] text-muted-foreground">
               Pick a plan when you sign up. The Free plan needs no card.
-              Prices are exclusive of GST.
+              The Business Growth Plan is enrolment only. Prices are exclusive of GST.
             </p>
           </div>
         </Reveal>
 
-        <div className="mt-14 grid gap-5 md:grid-cols-3">
+        <div className="mt-14 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
           {SUBSCRIPTION_PLANS.map((t, i) => (
             <Reveal key={t.id} delay={i * 80}>
               <div
@@ -533,6 +534,9 @@ function Pricing() {
               </div>
             </Reveal>
           ))}
+          <Reveal delay={240}>
+            <BusinessGrowthCard />
+          </Reveal>
         </div>
 
         <div className="mt-8 text-center">

@@ -42,7 +42,7 @@ const tiers = SUBSCRIPTION_PLANS.map((p) => ({
 
 const compareRows = [
   { label: "Google Business profile connections", free: "1", growth: "1", scale: "4", growthPlan: "4" },
-  { label: "AI-assisted reply drafts / month", free: "10", growth: "50", scale: "Unlimited", growthPlan: "Unlimited" },
+  { label: "AI-assisted reply drafts / month", free: "10", growth: "150", scale: "Unlimited", growthPlan: "Unlimited" },
   { label: "Feedback QR codes", free: "1", growth: "2", scale: "Unlimited", growthPlan: "Unlimited" },
   { label: "Social connections", free: "Up to 2", growth: "Up to 5", scale: "All", growthPlan: "All" },
   { label: "Team members", free: "2", growth: "10", scale: "Unlimited", growthPlan: "Unlimited" },
@@ -57,8 +57,8 @@ const compareRows = [
 const faqs = [
   { q: "Do I need a credit card to start?", a: "No. The Free plan costs nothing and requires only a Google account. You'll only be asked for payment when you upgrade to Growth or Scale." },
   { q: "Can I change plans or cancel anytime?", a: "Yes. Upgrade, downgrade, or cancel from your dashboard. Cancellation stops the next renewal and you keep access until the end of the period you've already paid for. Fees already paid are not refunded — see our Terms & Conditions." },
-  { q: "Is billing monthly or yearly?", a: "All plans are billed monthly. The Free plan is free. Growth is ₹599 per month. Scale and the Business Growth Plan are ₹1,499 per month. Prices are exclusive of GST. The Business Growth Plan is enrolment only and is not charged from the form." },
-  { q: "How does response drafting work?", a: "Free includes 10 reply drafts per month, Growth includes 50, and Scale has no monthly cap. Drafts are prepared for you to review and edit. Where AI assistance is enabled it is used; otherwise drafts follow your configured tone and rules. Nothing is published without your approval." },
+  { q: "Is billing monthly or yearly?", a: "All plans are billed monthly. The Free plan is free. Growth is ₹699 per month and Scale is ₹1,499 per month. Prices are exclusive of GST. The Business Growth Plan is arranged with sales and is not charged from the form." },
+  { q: "How does response drafting work?", a: "Free includes 10 reply drafts per month, Growth includes 150, and Scale has no monthly cap. Drafts are prepared for you to review and edit. Where AI assistance is enabled it is used; otherwise drafts follow your configured tone and rules. Nothing is published without your approval." },
   { q: "How do customer feedback invitations work?", a: "Review Hub QR codes open the same neutral feedback page for every customer. Customers write and submit their own experiences. We do not filter customers by rating, write reviews for them, or offer incentives for positive feedback." },
   { q: "Can agencies manage multiple clients?", a: "Yes. Agencies can manage the client profiles they are authorized to manage, with separate workspaces and role-based access. Contact us to discuss a multi-client setup." },
   { q: "How is my Google data handled?", a: "Your Google credentials are encrypted at rest, every workspace is isolated, access is role-based, and privileged actions are recorded in an audit log. AI features use the providers listed in our Privacy Policy. You can disconnect Google or request deletion." },
@@ -105,7 +105,7 @@ export default function PricingPage() {
         </section>
 
         {/* Tier cards */}
-        <section className="mx-auto mt-16 grid max-w-6xl gap-6 px-6 md:grid-cols-2 xl:grid-cols-4">
+        <section className="mx-auto mt-16 grid max-w-6xl gap-6 px-6 md:grid-cols-3">
           {tiers.map((t) => (
             <div key={t.name} className={"relative flex flex-col rounded-2xl border p-8 shadow-soft transition hover:-translate-y-1 " + (t.popular ? "border-primary/30 bg-card shadow-elevated" : "border-border bg-card")}>
               {t.popular && <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-[image:var(--gradient-brand)] px-3 py-1 text-[11px] font-semibold text-white shadow-glow">Most popular</span>}
@@ -134,7 +134,10 @@ export default function PricingPage() {
               </Link>
             </div>
           ))}
-          <BusinessGrowthCard prominent />
+        </section>
+
+        <section className="mx-auto mt-6 max-w-6xl px-6">
+          <BusinessGrowthCard />
         </section>
 
         {/* Guarantees */}

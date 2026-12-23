@@ -15,7 +15,7 @@ export interface PlanModalTenant {
 
 const PLAN_OPTIONS = [
   { id: "STARTER", label: "STARTER (Free)", defaultPrice: 0 },
-  { id: "GROWTH", label: "GROWTH", defaultPrice: 599 },
+  { id: "GROWTH", label: "GROWTH", defaultPrice: 699 },
   { id: "SCALE", label: "SCALE", defaultPrice: 1499 },
   { id: "ENTERPRISE", label: "ENTERPRISE", defaultPrice: 49999 },
 ] as const;
@@ -40,7 +40,7 @@ export function CollectPaymentModal({
 }) {
   const initialPlan = tenant.plan === "TRIAL" ? "GROWTH" : tenant.plan;
   const initialPrice =
-    PLAN_OPTIONS.find((p) => p.id === initialPlan)?.defaultPrice ?? 599;
+    PLAN_OPTIONS.find((p) => p.id === initialPlan)?.defaultPrice ?? 699;
 
   const [plan, setPlan] = useState<string>(initialPlan);
   const [amount, setAmount] = useState<string>(String(initialPrice));

@@ -465,12 +465,12 @@ function Pricing() {
             </h2>
             <p className="mt-4 max-w-xl text-[15.5px] text-muted-foreground">
               Pick a plan when you sign up. The Free plan needs no card.
-              The Business Growth Plan is enrolment only. Prices are exclusive of GST.
+              Prices are exclusive of GST.
             </p>
           </div>
         </Reveal>
 
-        <div className="mt-14 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-14 grid gap-5 md:grid-cols-3">
           {SUBSCRIPTION_PLANS.map((t, i) => (
             <Reveal key={t.id} delay={i * 80}>
               <div
@@ -534,7 +534,10 @@ function Pricing() {
               </div>
             </Reveal>
           ))}
-          <Reveal delay={240}>
+        </div>
+
+        <div className="mt-5">
+          <Reveal>
             <BusinessGrowthCard />
           </Reveal>
         </div>

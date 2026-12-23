@@ -59,7 +59,7 @@ const STATUSES = ["ACTIVE", "TRIAL", "SUSPENDED", "CANCELLED", "DELETED"] as con
 const PLAN_PRICES: Record<string, number> = {
   TRIAL: 0,
   STARTER: 0,
-  GROWTH: 599,
+  GROWTH: 699,
   SCALE: 1499,
   ENTERPRISE: 49999,
 };
@@ -531,7 +531,7 @@ function OnboardWorkspaceModal({
   const [ownerPassword, setOwnerPassword] = useState("");
 
   const [collectPayment, setCollectPayment] = useState(true);
-  const [amount, setAmount] = useState("599");
+  const [amount, setAmount] = useState("699");
   const [paymentMethod, setPaymentMethod] = useState("UPI");
   const [referenceNumber, setReferenceNumber] = useState("");
   const [saving, setSaving] = useState(false);

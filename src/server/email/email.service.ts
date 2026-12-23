@@ -156,7 +156,7 @@ export const emailService = {
       ["City", opts.city],
       ["Locations", opts.locations],
       ["Website", opts.website ?? "Not provided"],
-      ["Plan", "Business Growth Plan · ₹1,499/month"],
+      ["Plan", "Business Growth Plan"],
     ];
     const table = rows
       .map(

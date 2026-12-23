@@ -33,7 +33,7 @@ import type {
 export const PLAN_PRICE: Record<TenantPlan, number> = {
   TRIAL: 0,
   STARTER: 0,
-  GROWTH: 599,
+  GROWTH: 699,
   SCALE: 1499,
   ENTERPRISE: 49999,
 };

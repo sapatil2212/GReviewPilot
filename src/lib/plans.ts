@@ -44,12 +44,12 @@ export const SUBSCRIPTION_PLANS: Array<{
   {
     id: "GROWTH",
     name: "Growth",
-    priceLabel: "₹599/mo",
-    priceMonthly: 599,
+    priceLabel: "₹699/mo",
+    priceMonthly: 699,
     blurb: "For businesses managing customer feedback every week.",
     features: [
       "1 Google Business profile connection",
-      "50 AI-assisted reply drafts / month",
+      "150 AI-assisted reply drafts / month",
       "2 QR codes",
       "Up to 5 social connections",
     ],
@@ -78,7 +78,6 @@ export const BUSINESS_GROWTH_PLAN = {
   name: "Business Growth Plan",
   tag: "For multi-location brands",
   description: "Up to four locations with no caps on response drafts or QR codes.",
-  priceMonthly: 1499,
   features: [
     "4 Google Business profile connections",
     "Unlimited AI-assisted reply drafts",
@@ -107,7 +106,7 @@ export interface PlanLimits {
 export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
   TRIAL: { locations: 1, teamMembers: 3, aiRepliesPerMonth: 50, campaignsPerMonth: 2, qrCodes: 2, socialConnections: 5 },
   STARTER: { locations: 1, teamMembers: 2, aiRepliesPerMonth: 10, campaignsPerMonth: 1, qrCodes: 1, socialConnections: 2 },
-  GROWTH: { locations: 1, teamMembers: 10, aiRepliesPerMonth: 50, campaignsPerMonth: null, qrCodes: 2, socialConnections: 5 },
+  GROWTH: { locations: 1, teamMembers: 10, aiRepliesPerMonth: 150, campaignsPerMonth: null, qrCodes: 2, socialConnections: 5 },
   SCALE: { locations: 4, teamMembers: null, aiRepliesPerMonth: null, campaignsPerMonth: null, qrCodes: null, socialConnections: null },
   ENTERPRISE: { locations: null, teamMembers: null, aiRepliesPerMonth: null, campaignsPerMonth: null, qrCodes: null, socialConnections: null },
 };

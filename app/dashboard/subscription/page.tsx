@@ -20,7 +20,7 @@ type ChangeablePlan = "STARTER" | "GROWTH" | "SCALE" | "ENTERPRISE";
 
 const PLAN_CARDS: Array<{ id: ChangeablePlan; name: string; price: string; blurb: string }> = [
   { id: "STARTER", name: "Free", price: "Free", blurb: "One Google profile, the essentials." },
-  { id: "GROWTH", name: "Growth", price: "₹599/mo", blurb: "50 AI replies, 2 QR codes." },
+  { id: "GROWTH", name: "Growth", price: "₹699/mo", blurb: "150 AI replies, 2 QR codes." },
   { id: "SCALE", name: "Scale", price: "₹1,499/mo", blurb: "4 Google profiles, unlimited AI & QR." },
   { id: "ENTERPRISE", name: "Enterprise", price: "Contact us", blurb: "Custom AI voice, SSO, SLA." },
 ];
